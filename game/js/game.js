@@ -807,6 +807,8 @@ DG.Game = class {
         e.phase = 1;
         e.action = null;
         e.telegraph = null;
+        e.buried = false; // podia estar debaixo da areia ou no meio de um salto
+        e.sink = e.hop = 0;
         e.x = e.spawn.x;
         e.y = e.spawn.y;
       }
