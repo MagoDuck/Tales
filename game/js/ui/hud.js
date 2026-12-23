@@ -269,15 +269,15 @@ DG.HUD = {
       this.miniCtx = this.mini.getContext('2d');
       this.miniImg = this.miniCtx.createImageData(d.W, d.H);
     }
-    const data = this.miniImg.data;
+    const data = this.miniImg.data, [FL, WA, SEA] = this.MINI_BIOME[d.biome] || [this.MINI_FLOOR, this.MINI_WALL, [52, 150, 205]];
     for (let i = 0; i < d.W * d.H; i++) {
       const o = i * 4;
       const z = d.zone[i], secret = d.tunnel[i]; // passagem que ninguém achou ainda
       if (!d.explored[i] || (d.grid[i] === 0 && z < 2)) { data[o + 3] = 0; continue; }
       let c;
-      if (d.water[i]) c = [52, 150, 205];
-      else if (d.grid[i] === 1 && !secret) c = d.blockers[i] ? [220, 160, 60] : this.MINI_FLOOR[z];
-      else c = this.MINI_WALL[z];
+      if (d.water[i]) c = SEA;
+      else if (d.grid[i] === 1 && !secret) c = d.blockers[i] ? [220, 160, 60] : FL[z];
+      else c = WA[z];
       data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2];
       data[o + 3] = 255;
     }
@@ -287,6 +287,12 @@ DG.HUD = {
   // cores por terreno: construção, caverna, praia, mata, penhasco e pátio
   MINI_FLOOR: [[58, 70, 112], [98, 68, 48], [236, 218, 160], [150, 176, 60], [205, 130, 84], [122, 112, 140]],
   MINI_WALL: [[182, 190, 210], [214, 170, 138], [120, 120, 110], [58, 92, 40], [92, 88, 128], [78, 74, 104]],
+
+  // deserto e neve: [piso, parede, água]
+  MINI_BIOME: {
+    desert: [[[122, 78, 48], [96, 58, 38], [246, 222, 158], [160, 190, 70], [240, 208, 138], [240, 208, 138]], [[236, 202, 140], [190, 130, 80], [150, 116, 70], [62, 112, 44], [170, 112, 62], [170, 112, 62]], [66, 191, 232]],
+    snow: [[[72, 104, 152], [58, 120, 178], [226, 238, 250], [214, 228, 244], [232, 242, 252], [232, 242, 252]], [[176, 204, 232], [130, 176, 220], [120, 150, 180], [62, 104, 104], [104, 136, 184], [104, 136, 184]], [58, 118, 178]],
+  },
 
   drawMinimap(ctx, g, x, y, w, h, zoom, full = false) {
     this.miniT -= 1 / 60;

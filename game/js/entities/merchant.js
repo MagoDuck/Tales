@@ -56,7 +56,7 @@ DG.Shop = {
   /** Preço das poções no 1º andar; nos outros, multiplica pelo número do andar. */
   CONS_PRICE: { hp: 35, mp: 25, elixir: 110, scroll: 70 },
   /** Chance de cada raridade no estoque, por andar (Incomum, Raro, Épico, Lendário). */
-  RARITY: { 1: [[1, 5], [2, 4], [3, 1]], 2: [[1, 2], [2, 5], [3, 3]], 3: [[2, 5], [3, 5], [4, 0.6]] },
+  RARITY: { 1: [[1, 5], [2, 4], [3, 1]], 2: [[1, 2], [2, 5], [3, 3]], 3: [[2, 5], [3, 5], [4, 0.6]], 4: [[2, 4], [3, 6], [4, 0.8]], 5: [[2, 3], [3, 6], [4, 1]] },
 
   /** Estoque do andar: para cada herói, uma peça de cada tipo (a arma é sempre da classe dele). */
   stock(floor, players) {

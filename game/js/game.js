@@ -7,6 +7,7 @@ DG.SAVE_KEY = 'ecos_da_ilha_save_v1'; // chaves próprias: não se misturam com 
 DG.COOP_SAVE_KEY = 'ecos_da_ilha_coop_v1'; // o cooperativo tem o seu próprio jogo salvo
 DG.COOP = { enemyHp: 1.4, bossHp: 1.7, reviveTime: 2.5, reviveRange: 22, reviveHp: 0.5 };
 DG.RESPAWN_POTIONS = 2;
+DG.SAVE_VERSION = 2; // 2: o deserto e a neve entraram antes da fortaleza
 DG.AUTOSAVE_EVERY = 15; // segundos (os andares são enormes: fechar a página não pode custar o andar inteiro)
 
 /*
@@ -16,6 +17,8 @@ DG.SKY = {
   day: { veil: [255, 214, 120, 0.05], motes: 'day', clouds: 0.13 },
   dusk: { veil: [92, 32, 74, 0.2], motes: 'dusk', clouds: 0.1 },
   night: { veil: [14, 16, 66, 0.3], motes: 'night', clouds: 0 },
+  desert: { veil: [255, 166, 60, 0.09], motes: 'sand', clouds: 0 },
+  snow: { veil: [70, 110, 190, 0.13], motes: 'snow', clouds: 0.07 },
   inside: { veil: [8, 5, 18, 0.12], motes: 'dust', clouds: 0 },
 };
 
@@ -168,7 +171,7 @@ DG.Game = class {
     // cair sem vidas acaba com a jornada, mesmo que se saia antes da tela de morte
     if (!this.anyAlive && this.player.lives <= 0) return this.clearSave();
     try {
-      const s = { difficulty: this.difficulty, dead: !this.anyAlive, player: this.player.serialize(), floor: this.floor, floorState: this.serializeFloor() };
+      const s = { v: DG.SAVE_VERSION, difficulty: this.difficulty, dead: !this.anyAlive, player: this.player.serialize(), floor: this.floor, floorState: this.serializeFloor() };
       if (this.coop) {
         s.player2 = this.players[1].serialize();
         s.down = this.players.map((p) => !p.alive);
@@ -196,7 +199,9 @@ DG.Game = class {
       }
       this.difficulty = DG.DIFFICULTY[s.difficulty] ? s.difficulty : 'normal'; // saves antigos não têm dificuldade
       this.setPlayers([s.player, s.player2].filter(Boolean).map((d) => new DG.Player(d.clsId, d)));
-      this.goToFloor(s.floor, s.floorState, s.down);
+      // na versão 1 havia três regiões e a 3 era a fortaleza (hoje a última): esses jogos seguem para o deserto
+      const moved = !(s.v >= 2) && s.floor >= 3;
+      this.goToFloor(s.floor, moved ? null : s.floorState, moved ? null : s.down);
       if (s.dead) {
         // a página foi fechada na tela de morte: a vida é gasta do mesmo jeito
         this.respawn();
@@ -236,6 +241,7 @@ DG.Game = class {
     this.dun = new DG.Dungeon(DG.Generator.build(n));
     const spawns = DG.Populate.run(this.dun, n, new DG.RNG(this.dun.seed));
     this.fx.clear();
+    this.fx.printColor = { desert: '#b27c42', snow: '#a3bfdf' }[this.dun.biome] || null;
     this.enemies = [];
     this.objects = [];
     this.projectiles = [];
@@ -287,7 +293,7 @@ DG.Game = class {
     this.motes = [];
   }
 
-  /** Profundidade (1 a 9) do lugar: dificuldade e qualidade do loot da sala; nos corredores, a média do andar. */
+  /** Profundidade (1 a 15) do lugar: dificuldade e qualidade do loot da sala; nos corredores, a média do andar. */
   depthAt(x, y) {
     const r = this.dun.roomAt(x, y);
     return r ? r.depth : this.floor * 3 - 1;
@@ -414,6 +420,7 @@ DG.Game = class {
       switch (o.kind) {
         case 'decor': obj = new O.Decor(o); break;
         case 'crate': obj = new O.Crate(o); break;
+        case 'patch': obj = new O.Patch(o); break;
         case 'chest': obj = new O.Chest(o); break;
         case 'spikes': obj = new O.Spikes(o, this); break;
         case 'fire': obj = new O.FireTrap(o, this); break;
@@ -454,7 +461,7 @@ DG.Game = class {
     const s = owner.scale || 1;
     this.projectiles.push(new DG.Projectile({
       x: owner.x + dir.x * 6 * s, y: owner.y - 2 + dir.y * 4, z: 8 * s, vx: dir.x * (o.speed || 110), vy: dir.y * (o.speed || 110),
-      dmg, owner: 'enemy', kind: 'efireball', radius: 3, aoe: 8, life: 3, scale: 1, ownerName: owner.name, bolt: o.bolt || null,
+      dmg, owner: 'enemy', kind: 'efireball', radius: 3, aoe: 8, life: o.life || 3, scale: o.scale || 1, ownerName: owner.name, bolt: o.bolt || null, effect: o.effect,
     }));
   }
   /** Faca, virote ou flecha de inimigo. */
@@ -1214,7 +1221,8 @@ DG.Game = class {
     for (const s of sorted) s.spr && !s.draw ? DG.Tiles.drawScenery(v, s, this) : s.draw(v, this);
     for (const s of this.slashes) this.drawSlash(v, s);
     this.fx.draw(v);
-    if (this.dun.sky === 'day') this.drawMotes(v);
+    const under = this.dun.sky === 'day' || this.dun.sky === 'desert';
+    if (under) this.drawMotes(v);
 
     // iluminação
     this.renderLighting(cx - sx, cy - sy);
@@ -1223,7 +1231,7 @@ DG.Game = class {
     v.drawImage(this.dark, 0, 0, this.dark.width * S, this.dark.height * S);
     v.imageSmoothingEnabled = false;
     worldT();
-    if (this.dun.sky !== 'day') this.drawMotes(v); // vaga-lumes brilham no escuro
+    if (!under) this.drawMotes(v); // vaga-lumes brilham no escuro
     // sobreposições de mundo (acima da escuridão)
     for (const e of this.enemies) {
       if (e.dead || e.boss || !inView(e.x, e.y)) continue;
@@ -1241,7 +1249,20 @@ DG.Game = class {
   }
 
   drawHazard(v, h) {
-    if (h.delay > 0) return;
+    if (h.delay > 0) {
+      if (!h.warn) return;
+      // marca no chão de onde algo vai cair ou estourar
+      const k = 1 - h.delay / h.warn;
+      v.globalAlpha = 0.22 + 0.2 * Math.sin(h.delay * 26);
+      v.fillStyle = '#ff3030';
+      v.beginPath();
+      v.ellipse(h.x, h.y, h.maxR, h.maxR * 0.75, 0, 0, Math.PI * 2);
+      v.fill();
+      v.globalAlpha = 1;
+      if (h.icicle && k > 0.72) DG.Tiles.sprite(v, 'iceM', h.x, h.y - ((1 - k) / 0.28) * 90, false);
+      return;
+    }
+    if (h.icicle) DG.Tiles.sprite(v, 'iceM', h.x, h.y + 3);
     v.globalAlpha = 0.65 * (1 - h.r / h.maxR) + 0.2;
     v.strokeStyle = h.color;
     v.lineWidth = 3;
@@ -1310,10 +1331,10 @@ DG.Game = class {
 
     const R = DG.rand, x0 = this.cam.x - 20, y0 = this.cam.y - 20, w = this.viewW + 40, h = this.viewH + 40;
     this.motes = this.motes || [];
-    const kind = S.motes, want = kind === 'day' ? 12 : kind === 'dust' ? 16 : 20;
-    if (this.motes.length < want) {
-      const type = kind === 'day' ? (z === DG.ZONE.beach ? 'spray' : R.chance(0.3) ? 'fly' : 'leaf') : kind === 'dusk' ? (R.chance(0.5) ? 'leaf' : 'firefly') : kind === 'night' ? 'firefly' : 'dust';
-      const color = { leaf: ['#adb834', '#d6d82c', '#c68556'], fly: ['#ffffff', '#ffd23f', '#ff9ad8', '#8fd0ff'], firefly: ['#e8ff7a', '#ffe88a'], dust: ['#c5ccdc', '#e8dcc8'], spray: ['#ffffff', '#dff6ff'] }[type];
+    const kind = S.motes, want = { day: 12, dust: 16, sand: 46, snow: 90 }[kind] || 20;
+    for (let n = kind === 'snow' ? 3 : 1; n > 0 && this.motes.length < want; n--) {
+      const type = kind === 'sand' ? 'sand' : kind === 'snow' ? 'snow' : kind === 'day' ? (z === DG.ZONE.beach ? 'spray' : R.chance(0.3) ? 'fly' : 'leaf') : kind === 'dusk' ? (R.chance(0.5) ? 'leaf' : 'firefly') : kind === 'night' ? 'firefly' : 'dust';
+      const color = { leaf: ['#adb834', '#d6d82c', '#c68556'], fly: ['#ffffff', '#ffd23f', '#ff9ad8', '#8fd0ff'], firefly: ['#e8ff7a', '#ffe88a'], dust: ['#c5ccdc', '#e8dcc8'], spray: ['#ffffff', '#dff6ff'], sand: ['#fff0c4', '#f6d596', '#ffffff'], snow: ['#ffffff', '#ffffff', '#86a6d2'] }[type];
       this.motes.push({ type, x: x0 + R.range(0, w), y: y0 + R.range(0, h), t: 0, life: R.range(4, 9), seed: R.range(0, 9), color: R.pick(color) });
     }
     for (const m of this.motes) {
@@ -1322,6 +1343,8 @@ DG.Game = class {
       if (m.type === 'leaf') { m.x += (9 + Math.sin(m.t * 2 + s) * 14) * dt; m.y += (13 + Math.cos(m.t * 3 + s) * 6) * dt; }
       else if (m.type === 'fly') { m.x += Math.cos(m.t * 1.3 + s) * 20 * dt; m.y += Math.sin(m.t * 2.1 + s * 2) * 16 * dt; }
       else if (m.type === 'firefly') { m.x += Math.cos(m.t * 0.8 + s) * 9 * dt; m.y += Math.sin(m.t * 1.1 + s * 3) * 8 * dt; }
+      else if (m.type === 'sand') { m.x += (85 + s * 9) * dt; m.y += (6 + Math.sin(m.t * 4 + s) * 14) * dt; } // o vento sopra para leste
+      else if (m.type === 'snow') { m.x += (Math.sin(m.t * 1.5 + s) * 12 - 9) * dt; m.y += (24 + s * 3.5) * dt; }
       else if (m.type === 'spray') { m.x += 16 * dt; m.y += Math.sin(m.t * 2 + s) * 4 * dt; }
       else { m.x += Math.sin(m.t * 0.6 + s) * 3 * dt; m.y -= 3 * dt; }
     }
@@ -1347,8 +1370,9 @@ DG.Game = class {
         v.fillStyle = '#2d1b1e';
         v.fillRect(x, y - 1, 1, 2);
       } else {
-        v.globalAlpha = a * (m.type === 'dust' ? 0.3 : m.type === 'spray' ? 0.5 : 0.9);
-        v.fillRect(x, y, m.type === 'leaf' ? 2 : 1, 1);
+        v.globalAlpha = a * (m.type === 'dust' ? 0.3 : m.type === 'spray' ? 0.5 : m.type === 'sand' ? 0.42 : 0.9);
+        if (m.type === 'sand') v.fillRect(x, y, 3 + (m.seed | 0) % 4, 1);
+        else if (m.type === 'snow') { const k = m.seed > 6 ? 2 : 1; v.fillRect(x, y, k, k); } else v.fillRect(x, y, m.type === 'leaf' ? 2 : 1, 1);
       }
     }
     v.globalAlpha = 1;

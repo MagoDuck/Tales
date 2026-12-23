@@ -154,7 +154,7 @@ DG.Items = {
   },
 
   /**
-   * Loot de inimigos/baús/caixas ("floor" é a profundidade do lugar, 1 a 9). source: 'enemy' | 'elite' | 'chest1' | 'chest2' | 'crate' | 'boss' | 'secret'
+   * Loot de inimigos/baús/caixas ("floor" é a profundidade do lugar, 1 a 15). source: 'enemy' | 'elite' | 'chest1' | 'chest2' | 'crate' | 'boss' | 'secret'
    * Retorna lista de descritores de coleta: {type:'gold', amount} | {type:'cons', id} | {type:'item', item}
    */
   roll(source, floor, cls) {

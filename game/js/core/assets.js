@@ -16,6 +16,10 @@ DG.PATH = (() => {
     tileset: T + '1 Tiles/Tileset.png', // interiores
     isle: ISLE + 'Tileset/Tiled.png',
     fort: FORT + 'Tileset/Tiled_Map.png',
+    isleBase: ISLE + 'Tileset/Tiled.png', // sempre a folha original (o oásis do deserto continua verde)
+    extra: 'game/assets/biomas/extras.png', // cactos, palmeiras, ruínas, cristais...
+    /** Folhas com as cores do deserto e da neve (feitas por tools/make_biomes.js). */
+    biomes: Object.fromEntries(['desert', 'snow'].map((b) => [b, { isle: `game/assets/biomas/${b}_ilha.png`, fort: `game/assets/biomas/${b}_fortaleza.png`, tileset: `game/assets/biomas/${b}_interior.png` }])),
     fx: {
       bolt: FORT + 'Characters/Charge_1.png',
       knife: FORT + 'Characters/Knife.png', // 8 quadros girando
@@ -63,7 +67,7 @@ DG.SPRITES = (() => {
     return { foot, anims };
   };
   const own = (id, list) => ({ foot: 32, anims: Object.fromEntries(list.map((a) => [a, `game/assets/chars/${id}/${a}.png`])) });
-  const I = DG.PATH.ISLE, F = DG.PATH.FORT;
+  const I = DG.PATH.ISLE, F = DG.PATH.FORT, five = ['Idle', 'Walk', 'Attack', 'Hurt', 'Death'];
   const two = { Attack: 'Attack_1', Attack2: 'Attack_2' }, sh = { ...two, Shield: 'Shield' };
   const rat = { foot: 21, dirs: true, anims: {} };
   for (const a of ['Idle', 'Walk', 'Attack', 'Hurt', 'Death']) rat.anims[a] = (d) => `game/assets/ecos/3 Dungeon Enemies/1/${d}_${a}.png`;
@@ -81,6 +85,11 @@ DG.SPRITES = (() => {
     // fortaleza
     twinblade: side(F, 2, { ...two, Walk: 'Walk' }), executioner: side(F, 4, two), spear: side(F, 5, { ...two, Walk: 'Run' }),
     halberd: side(F, 6, two), rapier: side(F, 7, two), guard: side(F, 8, sh), mace: side(F, 9, two),
+    // deserto e neve (feitos por tools/make_biomes.js)
+    scarab: { ...own('scarab', five), foot: 27 }, scorpion: own('scorpion', five), snake: own('snake', five), scorpqueen: own('scorpqueen', five),
+    mummy: own('mummy', [...five, 'Attack2']), bandit: own('bandit', [...five, 'Attack2']), nomad: own('nomad', [...five, 'Shot']), sunpriest: own('sunpriest', five),
+    wolf: own('wolf', five), yeti: own('yeti', five), wraith: own('wraith', five), witch: own('witch', five), yetiking: own('yetiking', five),
+    iceguard: own('iceguard', [...five, 'Attack2', 'Shield']), sentinel: own('sentinel', [...five, 'Attack2']),
   };
 })();
 DG.CHAR_DIRS = ['D', 'S', 'U'];
@@ -109,6 +118,13 @@ DG.SPR = {
   crate: ['fort', 256, 107, 16, 21], barrel: ['fort', 256, 139, 16, 21], sack: ['fort', 224, 112, 16, 16], candle: ['fort', 229, 135, 6, 9],
   fence1: ['fort', 160, 113, 21, 15], fence2: ['fort', 160, 129, 21, 15], fencePost: ['fort', 198, 113, 5, 15], fenceBroken: ['fort', 192, 129, 16, 15],
   window: ['fort', 96, 16, 16, 32], slit: ['fort', 128, 32, 16, 16],
+  // mata verde do oásis (as mesmas da ilha, sem as cores do deserto)
+  oBushS: ['isleBase', 400, 480, 16, 16], oBushM: ['isleBase', 417, 466, 31, 28], oBushL: ['isleBase', 449, 467, 30, 26], oSprout: ['isleBase', 241, 480, 14, 16], oTuft1: ['isleBase', 129, 468, 8, 6], oTuft2: ['isleBase', 146, 468, 12, 12], oTuft3: ['isleBase', 163, 467, 10, 7],
+  // deserto
+  cactusL: ['extra', 1, 1, 24, 36], cactusM: ['extra', 27, 1, 18, 25], cactusS: ['extra', 47, 1, 15, 13], palm: ['extra', 64, 1, 40, 50], palm2: ['extra', 106, 1, 40, 42], palmTall: ['extra', 148, 1, 42, 60], fern: ['extra', 192, 1, 20, 13], deadTree: ['extra', 214, 1, 24, 35],
+  skull: ['extra', 266, 1, 15, 12], ribs: ['extra', 283, 1, 24, 12], bone: ['extra', 1, 63, 13, 7], column: ['extra', 16, 63, 17, 38], columnBroken: ['extra', 35, 63, 17, 21], obelisk: ['extra', 54, 63, 18, 48], pot: ['extra', 74, 63, 14, 17], pot2: ['extra', 90, 63, 13, 14], quicksand: ['extra', 230, 63, 60, 44],
+  // neve
+  deadSnow: ['extra', 240, 1, 24, 35], iceL: ['extra', 105, 63, 24, 30], iceM: ['extra', 131, 63, 18, 20], iceS: ['extra', 151, 63, 13, 12], snowman: ['extra', 166, 63, 18, 27], snowPile: ['extra', 186, 63, 22, 11], snowRock: ['extra', 210, 63, 18, 15], ice: ['extra', 1, 113, 60, 44],
 };
 
 DG.Assets = {
@@ -119,7 +135,8 @@ DG.Assets = {
 
   list() {
     const P = DG.PATH;
-    const out = [P.tileset, P.isle, P.fort];
+    const out = [P.tileset, P.isle, P.fort, P.extra];
+    for (const b of Object.values(P.biomes)) out.push(...Object.values(b));
     for (const s of Object.values(DG.SPRITES)) for (const a of Object.values(s.anims)) out.push(...(s.dirs ? DG.CHAR_DIRS.map(a) : [a]));
     out.push(...Object.values(P.fx), ...Object.values(P.anim));
     for (const [folder, n] of Object.entries(DG.OBJ_COUNTS)) for (let i = 1; i <= n; i++) out.push(P.obj(folder, i));

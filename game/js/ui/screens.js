@@ -240,7 +240,7 @@ DG.Screens = class {
     this.dim(ctx, 0.35);
     const scale = g.uiW > 520 && g.uiH > 330 ? 2 : 1;
     this.logo(ctx, g.uiW / 2, Math.round(g.uiH * 0.12), scale);
-    U.text(ctx, 'Uma aventura de praia, penhasco e fortaleza', g.uiW / 2, Math.round(g.uiH * 0.12) + 42 * scale + 40, { align: 'center', color: '#e0d4c4' });
+    U.text(ctx, 'Da praia ao deserto, da neve à fortaleza', g.uiW / 2, Math.round(g.uiH * 0.12) + 42 * scale + 40, { align: 'center', color: '#e0d4c4' });
     this.drawMenu(ctx);
     U.text(ctx, DG.Input.touchMode ? 'Toque para escolher' : 'Setas/WASD + Enter ou mouse', g.uiW / 2, g.uiH - 14, { align: 'center', color: '#b4b0c2' });
     U.text(ctx, 'v' + DG.VERSION, g.uiW - 4, g.uiH - 14, { align: 'right', color: '#5c586a' });

@@ -7,7 +7,8 @@
  *   caster (mantém distância e atira), thief (rouba ouro e foge).
  * Extras: charge (investida), shot ('knife' ou 'arrow' no lugar da bola de fogo), sweep (golpe em volta), shock (onda ao
  *   bater no chão), shield (bloqueia de frente), splits (vira duas ao morrer), heavy (quase não é empurrado),
- *   effect (deixa lento ou envenena), blast (explode ao morrer), shots (tiros em leque), heals (cura os aliados por perto).
+ *   effect (deixa lento ou envenena), blast (explode ao morrer), shots (tiros em leque), heals (cura os aliados por perto),
+ *   rises (levanta uma vez depois de cair, com essa parte da vida; fogo impede), size (escala do desenho).
  */
 DG.CHARGE = { wind: 0.45, speed: 150, dur: 0.45, mult: 1.3, min: 34, max: 90, cd: [3.5, 5.5] };
 DG.ENEMY_TYPES = (() => {
@@ -32,35 +33,68 @@ DG.ENEMY_TYPES = (() => {
     mace: { name: 'Guarda da Maça', sprite: 'mace', hp: 66, dmg: 14, def: 6, speed: 31, range: 17, detect: 120, cd: 1.8, windup: 0.62, xp: 22, behavior: 'melee', radius: 7, heavy: true, shock: 40, bloodColor: steel },
     executioner: { name: 'Carrasco', sprite: 'executioner', hp: 60, dmg: 15, def: 3, speed: 38, range: 20, detect: 130, cd: 1.5, windup: 0.5, xp: 23, behavior: 'melee', radius: 7, charge: { ...DG.CHARGE, speed: 165 }, bloodColor: steel },
     chaplain: { name: 'Capelão de Guerra', sprite: 'knight', color: '#ffd76a', hp: 38, dmg: 8, def: 3, speed: 36, range: 110, detect: 150, cd: 2.4, windup: 0.6, xp: 21, behavior: 'caster', castAnim: 'Cast', bolt: 'gold', heals: 0.2, radius: 6, bloodColor: steel },
+    // deserto
+    scarab: { name: 'Escaravelho de Jade', sprite: 'scarab', hp: 24, dmg: 7, def: 6, speed: 62, range: 12, detect: 110, cd: 0.9, windup: 0.24, xp: 9, behavior: 'skitter', radius: 6, bloodColor: ['#7fe8d8', '#1b5f74'] },
+    scorpion: { name: 'Escorpião das Dunas', sprite: 'scorpion', hp: 38, dmg: 9, def: 4, speed: 46, range: 20, detect: 125, cd: 1.3, windup: 0.4, xp: 15, behavior: 'sidle', radius: 7, effect: 'poison', bloodColor: ['#c8e05a', '#6a7a1c'] },
+    snake: { name: 'Serpente de Areia', sprite: 'snake', hp: 25, dmg: 8, def: 1, speed: 66, range: 17, detect: 115, cd: 1.2, windup: 0.26, xp: 12, behavior: 'skitter', radius: 6, effect: 'poison', bloodColor: ['#c0303a', '#8a1c24'] },
+    bandit: { name: 'Saqueador das Dunas', sprite: 'bandit', hp: 36, dmg: 10, def: 2, speed: 56, range: 17, detect: 135, cd: 1.0, windup: 0.28, xp: 16, behavior: 'melee', radius: 6, charge: { wind: 0.32, speed: 225, dur: 0.26, mult: 1.1, min: 28, max: 75, cd: [2.6, 4] } },
+    nomad: { name: 'Arqueiro Nômade', sprite: 'nomad', hp: 30, dmg: 9, def: 1, speed: 44, range: 125, detect: 165, cd: 1.7, windup: 0.42, xp: 15, behavior: 'caster', shot: 'arrow', radius: 6 },
+    mummy: { name: 'Múmia Errante', sprite: 'mummy', hp: 48, dmg: 13, def: 2, speed: 30, range: 17, detect: 115, cd: 1.6, windup: 0.5, xp: 19, behavior: 'melee', radius: 7, heavy: true, rises: 0.45, bloodColor: ['#d9c69a', '#8a7448'] },
+    sunpriest: { name: 'Sacerdote do Sol', sprite: 'sunpriest', hp: 36, dmg: 9, def: 2, speed: 36, range: 115, detect: 155, cd: 2.2, windup: 0.5, xp: 19, behavior: 'caster', bolt: 'gold', shots: 2, radius: 6 },
+    // neve
+    wolf: { name: 'Lobo da Neve', sprite: 'wolf', hp: 34, dmg: 10, def: 1, speed: 74, range: 14, detect: 150, cd: 1.0, windup: 0.22, xp: 15, behavior: 'melee', radius: 6, charge: { wind: 0.3, speed: 230, dur: 0.3, mult: 1.2, min: 34, max: 90, cd: [2.4, 4] } },
+    yeti: { name: 'Yeti', sprite: 'yeti', hp: 74, dmg: 14, def: 3, speed: 36, range: 21, detect: 125, cd: 1.7, windup: 0.55, xp: 24, behavior: 'melee', radius: 8, size: 1.3, heavy: true, shock: 44 },
+    witch: { name: 'Bruxa da Geada', sprite: 'witch', hp: 34, dmg: 9, def: 1, speed: 40, range: 115, detect: 155, cd: 2.0, windup: 0.45, xp: 19, behavior: 'caster', bolt: 'blue', effect: 'chill', radius: 6, bloodColor: ['#8fd0ff', '#3f8cff'] },
+    wraith: { name: 'Espírito da Nevasca', sprite: 'wraith', hp: 30, dmg: 9, def: 0, speed: 58, range: 14, detect: 130, cd: 1.1, windup: 0.26, xp: 16, behavior: 'skitter', radius: 6, effect: 'chill', bloodColor: ['#ffffff', '#a9d6f2'] },
+    iceguard: { name: 'Guardião de Gelo', sprite: 'iceguard', hp: 48, dmg: 11, def: 5, speed: 38, range: 16, detect: 125, cd: 1.3, windup: 0.4, xp: 20, behavior: 'melee', radius: 7, shield: 3, effect: 'chill', bloodColor: ['#c8f4ff', '#4c93d0'] },
+    sentinel: { name: 'Sentinela Glacial', sprite: 'sentinel', hp: 56, dmg: 13, def: 5, speed: 34, range: 25, detect: 130, cd: 1.7, windup: 0.6, xp: 23, behavior: 'melee', radius: 7, sweep: true, effect: 'chill', bloodColor: ['#c8f4ff', '#4c93d0'] },
     // só como chefe
-    twinblade: { name: 'Lâmina Dupla', sprite: 'twinblade', hp: 90, dmg: 16, def: 6, speed: 44, range: 18, detect: 130, cd: 1.2, windup: 0.4, xp: 40, behavior: 'melee', radius: 7, bloodColor: steel },
+    scorpqueen: { name: 'Rainha Escorpião', sprite: 'scorpqueen', boss: true, hp: 90, dmg: 14, def: 5, speed: 50, range: 18, detect: 130, cd: 1.2, windup: 0.4, xp: 40, behavior: 'melee', radius: 7, bloodColor: ['#9dff4a', '#4a2378'] },
+    yetiking: { name: 'Rei Yeti', sprite: 'yetiking', boss: true, hp: 90, dmg: 15, def: 5, speed: 44, range: 18, detect: 130, cd: 1.2, windup: 0.4, xp: 40, behavior: 'melee', radius: 7 },
+    twinblade: { boss: true, name: 'Lâmina Dupla', sprite: 'twinblade', hp: 90, dmg: 16, def: 6, speed: 44, range: 18, detect: 130, cd: 1.2, windup: 0.4, xp: 40, behavior: 'melee', radius: 7, bloodColor: steel },
   };
 })();
 for (const id in DG.ENEMY_TYPES) DG.ENEMY_TYPES[id].id = id;
 
 /*
  * Variantes: usam os sprites de um inimigo base com outra cor, mas são monstros próprios (nome, atributos e truque).
- * O que não é dito aqui vem do inimigo base. from: profundidade (1 a 9) em que começam a aparecer.
+ * O que não é dito aqui vem do inimigo base. from: profundidade (1 a 15) em que começam a aparecer;
+ * biome: só nessa região ('desert' ou 'snow'); not: em todas, menos nessa.
  */
 DG.ENEMY_VARIANTS = {
-  iceRat: { base: 'rat', from: 1, name: 'Rato Gélido', color: '#2f7dff', hp: 17, dmg: 4, speed: 56, xp: 6, effect: 'chill', bloodColor: ['#8fd0ff', '#3f8cff'] },
-  plagueRat: { base: 'rat', from: 3, name: 'Rato da Peste', color: '#8fd400', hp: 15, dmg: 3, speed: 64, xp: 7, effect: 'poison', bloodColor: ['#b6ff5a', '#6a9a10'] },
-  stoneCrab: { base: 'crab', from: 1, name: 'Caranguejo de Pedra', color: '#8b8f98', hp: 34, dmg: 8, def: 8, speed: 38, xp: 10, heavy: true, bloodColor: ['#c5ccdc', '#5c6680'] },
-  goldCrab: { base: 'crab', from: 1, name: 'Caranguejo Dourado', color: '#ffd000', hp: 18, dmg: 5, speed: 80, xp: 12, rich: 3, bloodColor: ['#ffe14a', '#b07a10'] },
-  frostSlime: { base: 'slime', from: 2, name: 'Gosma Gélida', color: '#36a8ff', hp: 28, dmg: 6, xp: 10, effect: 'chill', bloodColor: ['#8fd0ff', '#3f8cff'] },
-  venomSlime: { base: 'slime', from: 3, name: 'Gosma Venenosa', color: '#b04aff', hp: 26, dmg: 5, xp: 11, effect: 'poison', bloodColor: ['#d8a0ff', '#8a3dff'] },
-  magmaSlime: { base: 'slime', from: 5, name: 'Gosma de Magma', color: '#ff5a1f', hp: 30, dmg: 8, xp: 14, splits: 0, blast: 11, bloodColor: ['#ffd23f', '#ff5a1f'] },
-  direBoar: { base: 'boar', from: 4, name: 'Javali Infernal', color: '#d02020', hp: 56, dmg: 12, speed: 50, xp: 20, blast: 9, bloodColor: ['#ff9f1c', '#c0303a'] },
+  iceRat: { base: 'rat', from: 1, not: 'desert', name: 'Rato Gélido', color: '#2f7dff', hp: 17, dmg: 4, speed: 56, xp: 6, effect: 'chill', bloodColor: ['#8fd0ff', '#3f8cff'] },
+  plagueRat: { base: 'rat', from: 3, not: 'snow', name: 'Rato da Peste', color: '#8fd400', hp: 15, dmg: 3, speed: 64, xp: 7, effect: 'poison', bloodColor: ['#b6ff5a', '#6a9a10'] },
+  stoneCrab: { base: 'crab', from: 1, not: 'snow', name: 'Caranguejo de Pedra', color: '#8b8f98', hp: 34, dmg: 8, def: 8, speed: 38, xp: 10, heavy: true, bloodColor: ['#c5ccdc', '#5c6680'] },
+  goldCrab: { base: 'crab', from: 1, not: 'snow', name: 'Caranguejo Dourado', color: '#ffd000', hp: 18, dmg: 5, speed: 80, xp: 12, rich: 3, bloodColor: ['#ffe14a', '#b07a10'] },
+  frostSlime: { base: 'slime', from: 2, not: 'desert', name: 'Gosma Gélida', color: '#36a8ff', hp: 28, dmg: 6, xp: 10, effect: 'chill', bloodColor: ['#8fd0ff', '#3f8cff'] },
+  venomSlime: { base: 'slime', from: 3, not: 'desert', name: 'Gosma Venenosa', color: '#b04aff', hp: 26, dmg: 5, xp: 11, effect: 'poison', bloodColor: ['#d8a0ff', '#8a3dff'] },
+  magmaSlime: { base: 'slime', from: 5, not: 'snow', name: 'Gosma de Magma', color: '#ff5a1f', hp: 30, dmg: 8, xp: 14, splits: 0, blast: 11, bloodColor: ['#ffd23f', '#ff5a1f'] },
+  direBoar: { base: 'boar', from: 4, not: 'snow', name: 'Javali Infernal', color: '#d02020', hp: 56, dmg: 12, speed: 50, xp: 20, blast: 9, bloodColor: ['#ff9f1c', '#c0303a'] },
   silverFox: { base: 'fox', from: 5, name: 'Raposa Prateada', color: '#a8b8d8', hp: 26, dmg: 5, speed: 100, xp: 18, rich: 2, bloodColor: ['#c5ccdc', '#8a1c24'] },
   shadowGoblin: { base: 'goblin', from: 2, name: 'Goblin Sombrio', color: '#8a3dff', hp: 19, dmg: 9, def: 0, speed: 62, detect: 85, cd: 0.8, windup: 0.22, xp: 11, bloodColor: ['#a86aff', '#5a2aa0'] },
   bombGoblin: { base: 'goblin', from: 4, name: 'Goblin Explosivo', color: '#ff7a00', hp: 22, dmg: 6, speed: 50, xp: 11, blast: 12, bloodColor: ['#ffd23f', '#ff7a1c'] },
   venomHunter: { base: 'hunter', from: 4, name: 'Caçadora de Víboras', color: '#3fae5a', hp: 26, dmg: 6, xp: 16, effect: 'poison', shots: 2, bloodColor: ['#b6ff5a', '#6a9a10'] },
   stormMasked: { base: 'masked', from: 4, name: 'Xamã da Tempestade', color: '#00a8ff', hp: 28, dmg: 7, cd: 2.4, windup: 0.55, xp: 20, shots: 3, bolt: 'blue', bloodColor: ['#8fd0ff', '#3f8cff'] },
   healerMasked: { base: 'masked', from: 5, name: 'Curandeira de Osso', color: '#ff5fb8', hp: 36, dmg: 6, cd: 2.6, xp: 22, heals: 0.25, bloodColor: ['#ffa0d8', '#c03a8a'] },
-  royalSpear: { base: 'spear', from: 8, name: 'Lanceiro Real', color: '#e8b400', hp: 44, dmg: 12, def: 4, speed: 48, cd: 1.0, xp: 21 },
-  frostDuelist: { base: 'rapier', from: 8, name: 'Duelista Gélido', color: '#4ab8ff', hp: 38, dmg: 11, xp: 22, effect: 'chill' },
-  ironGuard: { base: 'guard', from: 8, name: 'Escudeiro de Ferro', color: '#8b8f98', hp: 60, dmg: 12, def: 8, speed: 32, xp: 24, shield: 5, heavy: true },
-  fireCrossbow: { base: 'crossbow', from: 8, name: 'Besteiro de Elite', color: '#e06a00', hp: 34, dmg: 8, xp: 21, shots: 3 },
+  // deserto
+  sandSlime: { base: 'slime', from: 7, biome: 'desert', name: 'Gosma de Areia', color: '#dca24a', hp: 34, dmg: 7, def: 3, xp: 13, splits: 3, bloodColor: ['#f6d596', '#b0743f'] },
+  sandFox: { base: 'fox', from: 7, biome: 'desert', name: 'Feneco Gatuno', color: '#e8c07a', hp: 24, dmg: 5, speed: 104, xp: 17, rich: 2 },
+  goldScarab: { base: 'scarab', from: 7, biome: 'desert', name: 'Escaravelho de Ouro', color: '#ffcf1a', hp: 26, dmg: 6, speed: 78, xp: 18, rich: 3, bloodColor: ['#ffe14a', '#b07a10'] },
+  blackScorpion: { base: 'scorpion', from: 8, biome: 'desert', name: 'Escorpião Imperador', color: '#4a4a6a', hp: 54, dmg: 11, def: 7, speed: 40, xp: 22, heavy: true, bloodColor: ['#9dff4a', '#4a5a1c'] },
+  redSnake: { base: 'snake', from: 8, biome: 'desert', name: 'Víbora Rubra', color: '#e0402a', hp: 28, dmg: 10, speed: 82, cd: 0.9, xp: 18 },
+  royalMummy: { base: 'mummy', from: 9, biome: 'desert', name: 'Múmia Real', color: '#e8b400', hp: 58, dmg: 14, def: 4, xp: 26, rises: 0.6, rich: 2 },
+  // neve
+  silverCrab: { base: 'crab', from: 10, biome: 'snow', name: 'Caranguejo Glacial', color: '#5ab8f0', hp: 32, dmg: 8, def: 6, speed: 60, xp: 14, effect: 'chill', bloodColor: ['#c8f4ff', '#4c93d0'] },
+  iceBoar: { base: 'boar', from: 10, biome: 'snow', name: 'Javali do Gelo', color: '#8fb4e0', hp: 54, dmg: 12, def: 4, xp: 21, effect: 'chill' },
+  blackWolf: { base: 'wolf', from: 11, biome: 'snow', name: 'Lobo Negro', color: '#3f4668', hp: 44, dmg: 12, speed: 82, cd: 0.85, xp: 21 },
+  bloodYeti: { base: 'yeti', from: 12, biome: 'snow', name: 'Yeti Sanguinário', color: '#d84a4a', hp: 80, dmg: 15, speed: 46, cd: 1.3, xp: 32, charge: { ...DG.CHARGE, speed: 160 } },
+  stormWitch: { base: 'witch', from: 11, biome: 'snow', name: 'Bruxa da Nevasca', color: '#ff5fb8', hp: 36, dmg: 8, cd: 2.4, xp: 25, shots: 3 },
+  darkWraith: { base: 'wraith', from: 11, biome: 'snow', name: 'Espírito Faminto', color: '#8a5aff', hp: 36, dmg: 11, speed: 66, xp: 21, effect: 'poison', bloodColor: ['#d8a0ff', '#8a3dff'] },
+  // fortaleza
+  royalSpear: { base: 'spear', from: 14, name: 'Lanceiro Real', color: '#e8b400', hp: 44, dmg: 12, def: 4, speed: 48, cd: 1.0, xp: 21 },
+  frostDuelist: { base: 'rapier', from: 14, name: 'Duelista Gélido', color: '#4ab8ff', hp: 38, dmg: 11, xp: 22, effect: 'chill' },
+  ironGuard: { base: 'guard', from: 14, name: 'Escudeiro de Ferro', color: '#8b8f98', hp: 60, dmg: 12, def: 8, speed: 32, xp: 24, shield: 5, heavy: true },
+  fireCrossbow: { base: 'crossbow', from: 14, name: 'Besteiro de Elite', color: '#e06a00', hp: 34, dmg: 8, xp: 21, shots: 3 },
 };
 for (const id in DG.ENEMY_VARIANTS) {
   const v = DG.ENEMY_VARIANTS[id];
@@ -68,7 +102,7 @@ for (const id in DG.ENEMY_VARIANTS) {
 }
 
 DG.Enemy = class extends DG.Actor {
-  /** depth: profundidade da sala (1 a 9), que define a força do inimigo. */
+  /** depth: profundidade da sala (1 a 15), que define a força do inimigo. */
   constructor(type, x, y, depth, elite = false) {
     super(x, y);
     const d = (this.def0 = DG.ENEMY_TYPES[type]);
@@ -85,6 +119,7 @@ DG.Enemy = class extends DG.Actor {
     this.name = (elite ? 'Elite: ' : '') + d.name;
     this.level = depth + (elite ? 2 : 0);
     this.radius = d.radius;
+    this.scale = d.size || 1;
     this.bloodColor = d.bloodColor;
     this.state = 'idle';
     this.stateT = 0;
@@ -114,6 +149,10 @@ DG.Enemy = class extends DG.Actor {
   get spriteBase() {
     return this.def0.sprite;
   }
+  /** Quanto a velocidade dos tiros cresce com a profundidade (para de crescer na região 3). */
+  get pace() {
+    return Math.min(9, this.depth);
+  }
 
   /** Escudo erguido na direção do golpe? (kx, ky) é para onde o golpe empurra. */
   guards(kx, ky) {
@@ -133,8 +172,23 @@ DG.Enemy = class extends DG.Actor {
     game.fx.text(this.x, this.y - 26, 'Guarda quebrada!', '#ffe14a', { life: 1 });
   }
 
-  takeHit(game, dmg, kx, ky, guarded = false) {
+  /** Múmia: cai, fica um instante no chão e se levanta. */
+  fall(game) {
+    this.risen = true;
+    this.hp = Math.round(this.maxHp * this.def0.rises);
+    this.invuln = 1.5;
+    this.state = 'fallen';
+    this.stateT = 0;
+    this.alerted = true;
+    this.hurtT = 0;
+    this.kx = this.ky = 0;
+    game.fx.burst(this.cx, this.cy, 14, this.bloodColor, { speed: 60 });
+    DG.Sfx.play('enemyDeath');
+  }
+
+  takeHit(game, dmg, kx, ky, guarded = false, fire = false) {
     this.hp -= dmg;
+    if (this.hp <= 0 && this.def0.rises && !this.risen && !fire) return this.fall(game);
     this.flash = 0.15;
     const resist = this.boss ? 0.15 : this.def0.heavy ? 0.25 : this.elite ? 0.6 : 1;
     this.kx += kx * resist;
@@ -222,6 +276,7 @@ DG.Enemy = class extends DG.Actor {
     if (this.brokenT > 0) this.brokenT -= dt;
     if (this.hop > 0 && this.state !== 'chase') this.hop = Math.max(0, this.hop - dt * 40);
     if (this.poiseT > 0) this.poiseT -= dt;
+    if (this.sandT > 0) this.sandT -= dt;
     this.losT -= dt;
     let p = this.prey;
     if (!game.players.includes(p)) p = game.player;
@@ -361,6 +416,18 @@ DG.Enemy = class extends DG.Actor {
         break;
       }
 
+      case 'fallen': {
+        const n = this.frameCount('Death'), k = this.stateT < 1 ? Math.min(1, this.stateT * 4) : Math.max(0, 1 - (this.stateT - 1) * 2.4);
+        this.play('Death');
+        this.animT = Math.min(n - 0.01, k * n) / this.fps;
+        if (this.stateT < 1.42) break;
+        this.state = 'chase';
+        this.stateT = 0;
+        this.attackCd = 0.5;
+        game.fx.text(this.x, this.y - 24, 'Levantou-se!', '#ffb52a', { life: 0.8 });
+        break;
+      }
+
       case 'attack': {
         const prog = this.stateT / (d.windup + 0.25);
         const anim = d.castAnim || (d.shot === 'arrow' ? 'Shot' : 'Attack');
@@ -430,6 +497,7 @@ DG.Enemy = class extends DG.Actor {
 
   /** Anda na direção mv; se um móvel, pilar ou quina segurar, contorna em vez de ficar empurrando. */
   walk(game, mv, speed, dt) {
+    if (this.sandT > 0) speed *= 0.6;
     if (this.detourT > 0) {
       this.detourT -= dt;
       mv = this.detour;
@@ -477,8 +545,8 @@ DG.Enemy = class extends DG.Actor {
       const shots = d.shots || 1, a0 = Math.atan2(n.y, n.x);
       for (let k = 0; k < shots; k++) {
         const a = a0 + (k - (shots - 1) / 2) * (d.shot ? 0.2 : 0.28), dir = { x: Math.cos(a), y: Math.sin(a) };
-        if (d.shot) game.spawnEnemyShot(this, dir, this.dmg, { kind: d.shot, speed: (d.shot === 'arrow' ? 150 : 125) + this.depth * 4, effect: d.effect });
-        else game.spawnEnemyFireball(this, dir, this.dmg, { speed: 105 + this.depth * 4, bolt: d.bolt });
+        if (d.shot) game.spawnEnemyShot(this, dir, this.dmg, { kind: d.shot, speed: (d.shot === 'arrow' ? 150 : 125) + this.pace * 4, effect: d.effect });
+        else game.spawnEnemyFireball(this, dir, this.dmg, { speed: 105 + this.pace * 4, bolt: d.bolt, effect: d.effect });
       }
       DG.Sfx.play(d.shot ? 'shoot' : 'fire');
       return;

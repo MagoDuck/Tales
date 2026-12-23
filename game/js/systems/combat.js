@@ -17,7 +17,7 @@ DG.Combat = {
     const d = Math.max(0, def);
     return (this.DEF_MAX * d) / (d + this.DEF_HALF);
   },
-  /** Quanto o dano dos monstros e das armadilhas cresce com a profundidade (1 a 9). */
+  /** Quanto o dano dos monstros e das armadilhas cresce com a profundidade (1 a 15). */
   threat(depth) {
     return 1 + 0.8 * (depth - 1) + 0.05 * (depth - 1) * (depth - 1);
   },
@@ -45,7 +45,7 @@ DG.Combat = {
     dmg = Math.max(1, Math.round(this.reduce(dmg, e.def)));
     if (!opts.trap) e.lastBy = p;
     if (shield) e.onGuard(game);
-    e.takeHit(game, dmg, (opts.kx || 0) * (shield ? 0.3 : 1), (opts.ky || 0) * (shield ? 0.3 : 1), shield);
+    e.takeHit(game, dmg, (opts.kx || 0) * (shield ? 0.3 : 1), (opts.ky || 0) * (shield ? 0.3 : 1), shield, opts.fire);
     if (!opts.trap) p.stats.damage += dmg;
     if (!opts.trap && p.lifesteal > 0 && p.alive) {
       const heal = (dmg * p.lifesteal) / 100;

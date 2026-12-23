@@ -135,7 +135,7 @@ for (let floor = 1; floor <= DG.FINAL_FLOOR; floor++) {
   for (const e of new Set(err)) console.log('  FALHA:', e);
   fails += err.length;
 }
-for (const id in DG.ENEMY_TYPES) if (id !== 'twinblade' && !everyone.has(id)) { console.log('  FALHA: inimigo que não aparece em lugar nenhum:', id); fails++; }
+for (const id in DG.ENEMY_TYPES) if (!DG.ENEMY_TYPES[id].boss && !everyone.has(id)) { console.log('  FALHA: inimigo que não aparece em lugar nenhum:', id); fails++; }
 console.log(everyone.size + ' espécies de inimigos');
 console.log(fails ? `${fails} falhas` : 'tudo certo');
 process.exit(fails ? 1 : 0);

@@ -38,6 +38,26 @@ DG.Tiles = {
 
   CAVE_TINT: '#a0683a',
 
+  biome: null, // null (ilha e fortaleza), 'desert' ou 'snow': o do último mapa criado
+  /** O que cresce em cada região, conforme o céu. big: árvores; low: mata baixa; tiny: brotos; shore: beira d'água; peak e peakLow: alto dos penhascos. */
+  FLORA: {
+    day: { big: ['oak', 'pine', 'pineBig', 'oakTall', 'oak', 'fOak'] },
+    dusk: { big: ['pine', 'pineBig', 'pineBig', 'fPine', 'oak'] },
+    night: { big: ['fPine', 'fOak', 'pine', 'fTree'] },
+    desert: {
+      big: ['palm', 'palm2', 'palmTall', 'palm', 'palm2'], low: ['oBushM', 'fern', 'oBushL', 'fern'], tiny: ['oBushS', 'fern', 'oSprout', 'oBushS'], hide: 'oBushS',
+      shore: ['oBushS', 'fern', 'oSprout'], shoreRock: ['rock1', 'rock4', 'rock5', 'rock6', 'rock3'],
+      peak: ['cactusL', 'cactusM', 'deadTree', 'cactusM', 'cactusL'], peakLow: ['cactusS', 'rock1', 'skull', 'cactusS', 'rock6', 'bushS'],
+      grass: ['oTuft1', 'oTuft2', 'oTuft3', 'flower1', 'oTuft2', 'flower3', 'berries'], sand: ['peb1', 'peb2', 'tuft1', 'bone', 'peb3', 'tuft3'],
+    },
+    snow: {
+      big: ['pineBig', 'pine', 'pineBig', 'fPine', 'pine', 'deadSnow'], low: ['bushM', 'snowPile', 'bushL', 'snowPile'], tiny: ['bushS', 'pineSmall', 'snowPile', 'sprout'], hide: 'bushS',
+      shore: ['iceS', 'pineSmall', 'iceM'], shoreRock: ['snowRock', 'rock1', 'snowRock', 'iceS', 'rock5'],
+      peak: ['pine', 'pineSmall', 'iceM', 'deadSnow', 'pineSlim'], peakLow: ['snowRock', 'iceS', 'snowPile', 'rock1', 'snowRock'],
+      grass: ['tuft1', 'tuft2', 'tuft3', 'peb2', 'tuft2'], sand: ['peb1', 'peb2', 'peb3', 'stick', 'tuft1'],
+    },
+  },
+
   wallTile(isFloor, x, y, seed) {
     const n = isFloor(x, y - 1), s = isFloor(x, y + 1), w = isFloor(x - 1, y), e = isFloor(x + 1, y);
     const W = this.W;
@@ -138,7 +158,7 @@ DG.Tiles = {
         const m = this.noise(x, y, 4, seed + 5);
         if (z === Z.wood) grass[i] = !f || (inRoom[i] && !trail[i] && m > 0.12) ? 1 : 0;
         else if (z === Z.beach) grass[i] = f && m > 0.74 ? 1 : 0;
-        else if (z === Z.cliff) grass[i] = m > 0.6 ? 1 : 0;
+        else if (z === Z.cliff) grass[i] = m > (dun.biome === 'snow' ? 0.34 : 0.6) ? 1 : 0;
         else grass[i] = f && m > 0.76 ? 1 : 0;
       }
 
@@ -146,9 +166,9 @@ DG.Tiles = {
     const things = [];
     const H2 = (x, y, k) => DG.hash2(x, y, seed + k);
     const put = (spr, x, y, o = {}) => things.push({ spr, x: Math.round(x), y: Math.round(y), flip: H2(x, y, 7) > 0.5, a: 1, ...o });
-    const day = dun.sky === 'day';
+    const F = this.FLORA[dun.sky], hide = F.hide || 'bushS';
     const pick = (arr, h) => arr[Math.min(arr.length - 1, Math.floor(h * arr.length))];
-    const big = day ? ['oak', 'pine', 'pineBig', 'oakTall', 'oak', 'fOak'] : dun.sky === 'dusk' ? ['pine', 'pineBig', 'pineBig', 'fPine', 'oak'] : ['fPine', 'fOak', 'pine', 'fTree'];
+    const big = F.big, low = F.low || ['bushM', 'bushL', 'bushM', 'fSmall'], tiny = F.tiny || ['bushS', 'sprout', 'bushS', 'pineSmall'];
     const secret = (i) => (dun.hidden[i] ? undefined : dun.secretCellIndex.get(i));
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
@@ -156,19 +176,19 @@ DG.Tiles = {
         if (z < 2 || water[i] || floor(x, y)) continue;
         const h = H2(x, y, 11), cx = x * 16 + 8, by = y * 16 + 15, sc = secret(i);
         if (sc) {
-          if (!plateau[i]) put('bushS', cx, by, sc.kind === 'crack' ? { tint: '#9a6a3a', d: far[i] } : { d: far[i] });
+          if (!plateau[i]) put(hide, cx, by, sc.kind === 'crack' ? { tint: '#9a6a3a', d: far[i] } : { d: far[i] });
           continue;
         }
         const up = floor(x, y - 1) || floor(x, y - 2); // na beira de baixo de uma clareira: só mata baixa, para não tapar o herói
         if (z === Z.beach || shore.has(i)) {
-          if (h < 0.5) put(pick(['rock1', 'rock4', 'rock5', 'rock6', 'boulder', 'rock3'], h * 2), cx, by, { d: far[i], still: true });
-          else put(pick(['bushS', 'sprout', 'pineSmall'], (h - 0.5) * 2), cx, by, { d: far[i] });
+          if (h < 0.5) put(pick(F.shoreRock || ['rock1', 'rock4', 'rock5', 'rock6', 'boulder', 'rock3'], h * 2), cx, by, { d: far[i], still: true });
+          else put(pick(F.shore || ['bushS', 'sprout', 'pineSmall'], (h - 0.5) * 2), cx, by, { d: far[i] });
         } else if (z === Z.wood) {
           if (up) {
-            if ((x + y) & 1) put(pick(['bushM', 'bushL', 'bushM', 'fSmall'], h), cx + (h - 0.5) * 4, by, { d: far[i] });
-            else put(pick(['bushS', 'sprout', 'bushS', 'pineSmall'], h), cx, by + 1, { d: far[i] });
+            if ((x + y) & 1) put(pick(low, h), cx + (h - 0.5) * 4, by, { d: far[i] });
+            else put(pick(tiny, h), cx, by + 1, { d: far[i] });
           } else if ((x + y) & 1) put(pick(big, h), cx + (H2(x, y, 13) - 0.5) * 6, by + (H2(x, y, 14) - 0.5) * 4, { d: far[i] });
-          else if (far[i] === 1) put(pick(['bushS', 'bushM', 'sprout', 'pineSmall'], h), cx, by, { d: far[i] });
+          else if (far[i] === 1) put(pick(F.tiny || ['bushS', 'bushM', 'sprout', 'pineSmall'], h), cx, by, { d: far[i] });
         }
       }
     // mato sobre os platôs do penhasco
@@ -183,8 +203,8 @@ DG.Tiles = {
         const i = y * W + x;
         if (!plateau[i] || zone[i] !== Z.cliff || depthOf(x, y) < 5 || !plateau[i - 1] || !plateau[i + 1] || !plateau[i - W]) continue;
         const h = H2(x, y, 21);
-        if (h < 0.05) put(pick(['pine', 'pineSmall', 'fPineS', 'pineSlim'], h * 20), x * 16 + 8, y * 16 + 13, { d: far[i], high: true });
-        else if (h < 0.13) put(pick(['rock1', 'rock3', 'bushS', 'sprout2', 'rock6'], (h - 0.05) * 12.5), x * 16 + 8, y * 16 + 12, { d: far[i], high: true, still: true });
+        if (h < 0.05) put(pick(F.peak || ['pine', 'pineSmall', 'fPineS', 'pineSlim'], h * 20), x * 16 + 8, y * 16 + 13, { d: far[i], high: true });
+        else if (h < 0.13) put(pick(F.peakLow || ['rock1', 'rock3', 'bushS', 'sprout2', 'rock6'], (h - 0.05) * 12.5), x * 16 + 8, y * 16 + 12, { d: far[i], high: true, still: true });
       }
     things.sort((a, b) => a.y - b.y || a.x - b.x);
     // Só o que pode ficar na frente ou atrás de alguém é ordenado com os personagens a cada quadro (e balança); o resto
@@ -203,7 +223,8 @@ DG.Tiles = {
       (rows[(t.y / 16) | 0] = rows[(t.y / 16) | 0] || []).push({ x: t.x, y: t.y, w: w / 2 });
     }
     dun.scenery = things.filter((t) => live.has(t));
-    dun.baked = things.filter((t) => !live.has(t));
+    // (o que é gravado na beira d'água ficaria cortado pelas ondas, desenhadas por cima do mapa)
+    dun.baked = things.filter((t) => !live.has(t) && !shore.has(((t.y - 8) >> 4) * W + (t.x >> 4)));
     // por linha do mapa, para achar depressa o que está na tela
     dun.sceneRows = [];
     for (const t of dun.scenery) (dun.sceneRows[(t.y / 16) | 0] = dun.sceneRows[(t.y / 16) | 0] || []).push(t);
@@ -220,8 +241,10 @@ DG.Tiles = {
   },
 
   // ------------------------------------------------------------------ pintura
+  /** Folha de cenário, já com as cores da região. */
   sheet(name) {
-    return DG.Assets.get(DG.PATH[name]);
+    const b = this.biome && DG.PATH.biomes[this.biome][name];
+    return DG.Assets.get(b || DG.PATH[name]);
   },
   sprite(ctx, key, x, y, flip = false) {
     const [s, sx, sy, w, h] = DG.SPR[key];
@@ -267,7 +290,9 @@ DG.Tiles = {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(x0 * 16, y0 * 16, (x1 - x0 + 1) * 16, (y1 - y0 + 1) * 16);
     const isle = this.sheet('isle'), fort = this.sheet('fort');
-    const inside = this.sheet('tileset'), cave = DG.Gfx.recolored(inside, this.CAVE_TINT, 0.75);
+    // cavernas: terra na ilha, arenito escuro no deserto e gelo azul na neve
+    const green = this.sheet('isleBase'), oasis = (i) => dun.biome === 'desert' && zone[i] !== Z.cliff;
+    const inside = this.sheet('tileset'), cave = DG.Gfx.recolored(inside, dun.biome === 'snow' ? '#3a86d0' : this.CAVE_TINT, dun.biome === 'snow' ? 0.6 : 0.75);
     const tile = (id, x, y, sheet) => ctx.drawImage(sheet, (id % 19) * 16, Math.floor(id / 19) * 16, 16, 16, x * 16, y * 16, 16, 16);
     const isFloor = (x, y) => (P.floor(x, y) ? 1 : 0);
     const each = (fn) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) fn(x, y, y * W + x); };
@@ -282,7 +307,7 @@ DG.Tiles = {
         return;
       }
       const h = DG.hash2(x, y, seed + 41);
-      if (z === Z.beach || P.shore.has(i) || (z === Z.wood && dun.sky === 'day')) ctx.drawImage(isle, 352 + (h > 0.8 ? 16 : 0), 384 + (h > 0.9 ? 16 : 0), 16, 16, px, py, 16, 16);
+      if (z === Z.beach || P.shore.has(i) || (z === Z.wood && dun.sky === 'day') || dun.biome === 'desert') ctx.drawImage(isle, 352 + (h > 0.8 ? 16 : 0), 384 + (h > 0.9 ? 16 : 0), 16, 16, px, py, 16, 16);
       else if (z === Z.keep) {
         ctx.drawImage(fort, h > 0.93 ? 128 : 112, h > 0.93 ? 95 : 79, 16, 16, px, py, 16, 16);
         ctx.fillStyle = 'rgba(44,32,58,0.42)'; // mais escuro que o alto das muralhas
@@ -292,20 +317,21 @@ DG.Tiles = {
     });
 
     // grama, em quartos de tile
-    const G = (x, y) => { const j = P.at(x, y); return j < 0 || zone[j] < 2 || P.grass[j] === 1; };
+    // no deserto há dois tapetes: a grama do oásis e as ondas de areia; um não emenda no outro
+    const G = (x, y, own) => { const j = P.at(x, y); return j < 0 || zone[j] < 2 || (P.grass[j] === 1 && oasis(j) === own); };
     each((x, y, i) => {
       if (!P.grass[i]) return;
-      const h = DG.hash2(x, y, seed + 43);
+      const h = DG.hash2(x, y, seed + 43), own = oasis(i), mat = own ? green : isle;
       for (let k = 0; k < 4; k++) {
         const qx = k & 1, qy = k >> 1, dx = qx ? 1 : -1, dy = qy ? 1 : -1;
-        const a = G(x + dx, y), b = G(x, y + dy), d = G(x + dx, y + dy);
+        const a = G(x + dx, y, own), b = G(x, y + dy, own), d = G(x + dx, y + dy, own);
         let sx, sy;
         if (a && b && d) { sx = 192 + (h > 0.72 ? 16 : 0) + qx * 8; sy = 448 + (h > 0.86 ? 16 : 0) + qy * 8; }
         else if (a && b) { sx = qx ? 104 : 112; sy = qy ? 472 : 480; }
         else if (a) { sx = 192 + (x & 1) * 16 + qx * 8; sy = 432 + qy * 56; }
         else if (b) { sx = 176 + qx * 56; sy = 448 + (y & 1) * 16 + qy * 8; }
         else { sx = 176 + qx * 56; sy = 432 + qy * 56; }
-        ctx.drawImage(isle, sx, sy, 8, 8, x * 16 + qx * 8, y * 16 + qy * 8, 8, 8);
+        ctx.drawImage(mat, sx, sy, 8, 8, x * 16 + qx * 8, y * 16 + qy * 8, 8, 8);
       }
     });
 
@@ -315,6 +341,12 @@ DG.Tiles = {
       const h = DG.hash2(x, y, seed + 47), z = zone[i], g = P.grass[i];
       const pick = (arr, top) => arr[Math.floor((h / top) * arr.length)];
       const X = x * 16 + 8, Y = y * 16 + 12;
+      const F = this.FLORA[dun.sky];
+      if (F.sand) {
+        if (g && (oasis(i) || dun.biome === 'snow') && h < 0.1) this.sprite(ctx, pick(F.grass, 0.1), X, Y);
+        else if (h < 0.045) this.sprite(ctx, pick(F.sand, 0.045), X, Y);
+        return;
+      }
       if (g && h < 0.13) this.sprite(ctx, pick(dun.sky === 'day' ? ['flower1', 'flower2', 'flower3', 'tuft1', 'tuft2', 'tuft3', 'tuft2', 'berries'] : ['fFlower1', 'fFlower2', 'tuft1', 'tuft2', 'tuft3', 'tuft3', 'berries', 'fFlower3'], 0.13), X, Y);
       else if (!g && h < 0.055) this.sprite(ctx, pick(z === Z.keep ? ['peb1', 'peb2', 'tuft1', 'tuft3'] : z === Z.beach ? ['peb1', 'peb2', 'peb3', 'log1', 'log2'] : ['peb1', 'peb2', 'peb3', 'tuft1', 'tuft2', 'stick'], 0.055), X, Y);
     });

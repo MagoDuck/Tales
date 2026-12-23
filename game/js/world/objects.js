@@ -284,6 +284,55 @@ DG.Obj.Door = class {
   }
 };
 
+/** Mancha no chão: a areia movediça prende os pés; no gelo liso não dá para parar nem virar de repente. */
+DG.Obj.Patch = class {
+  constructor(o) {
+    this.x = o.x;
+    this.y = o.y;
+    this.type = o.type;
+    this.layer = 'floor';
+    this.ambient = true;
+  }
+  inside(a) {
+    return ((a.x - this.x) / 27) ** 2 + ((a.y - 2 - this.y) / 19) ** 2 < 1;
+  }
+  update(dt, game) {
+    const sand = this.type === 'quicksand';
+    for (const p of game.players) {
+      if (!p.alive || !this.inside(p)) continue;
+      if (!sand) p.iceT = 0.08;
+      else if (p.state !== 'dash') {
+        if (!(p.sandT > 0)) game.fx.text(p.x, p.y - 26, 'Areia movediça!', '#f6d596', { life: 0.8 });
+        p.sandT = 0.15;
+        if (DG.rand.chance(dt * 9)) game.fx.burst(p.x, p.y - 1, 1, ['#e0b169', '#b27c42'], { speed: 20 });
+      }
+    }
+    if (sand) for (const e of game.enemies) if (!e.dead && !e.boss && this.inside(e)) e.sandT = 0.15;
+  }
+  draw(ctx, game) {
+    const [, sx, sy, w, h] = DG.SPR[this.type], x = Math.round(this.x - w / 2), y = Math.round(this.y - h / 2);
+    ctx.drawImage(DG.Tiles.sheet('extra'), sx, sy, w, h, x, y, w, h);
+    const t = game.time + this.x * 0.1;
+    if (this.type === 'ice') {
+      // brilho que passa de vez em quando
+      const k = (t * 0.35) % 1;
+      if (k < 0.4) {
+        ctx.globalAlpha = 0.55 * Math.sin((k / 0.4) * Math.PI);
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < 9; i++) ctx.fillRect(Math.round(this.x - 20 + (k / 0.4) * 34 - i * 0.6), Math.round(this.y - 8 + i * 2), 3, 1);
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      // grãos escorrendo para o centro
+      ctx.fillStyle = '#f0c988';
+      for (let i = 0; i < 9; i++) {
+        const k = 1 - ((t * 0.22 + i / 9) % 1), a = i * 2.4 + k * 5;
+        ctx.fillRect(Math.round(this.x + Math.cos(a) * k * 25), Math.round(this.y + Math.sin(a) * k * 17), 1, 1);
+      }
+    }
+  }
+};
+
 DG.Obj.Spikes = class {
   constructor(o, game) {
     this.x = o.x;

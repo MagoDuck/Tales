@@ -76,7 +76,7 @@ DG.Player = class extends DG.Actor {
     return this.cls.sprite;
   }
   get moveSpeed() {
-    return this.speed * (this.chillT > 0 ? 0.6 : 1);
+    return this.speed * (this.chillT > 0 ? 0.6 : 1) * (this.sandT > 0 ? 0.5 : 1);
   }
 
   /** Efeito de um golpe: 'chill' deixa lento, 'poison' tira vida aos poucos (mas nunca mata). */
@@ -91,7 +91,8 @@ DG.Player = class extends DG.Actor {
     }
   }
   cure() {
-    this.chillT = this.poisonT = 0;
+    this.chillT = this.poisonT = this.sandT = this.iceT = 0;
+    this.slide = null;
     this.tint = null;
   }
 
@@ -177,6 +178,8 @@ DG.Player = class extends DG.Actor {
     this.stats.time += dt;
     this.mp = Math.min(this.maxMp, this.mp + this.mregen * dt);
     if (this.chillT > 0) this.chillT -= dt;
+    if (this.sandT > 0) this.sandT -= dt;
+    this.glide(dt, game);
     if (this.poisonT > 0) {
       const tick = Math.ceil(this.poisonT);
       this.poisonT -= dt;
@@ -219,7 +222,7 @@ DG.Player = class extends DG.Actor {
       case 'normal':
         if (moving) {
           this.setFacing(mv.x, mv.y);
-          this.moveBy(game, mv.x * this.moveSpeed * dt, mv.y * this.moveSpeed * dt);
+          this.stride(game, mv, dt);
           this.play('Walk', 10);
           this.step(dt, game);
           if (DG.rand.chance(dt * 4)) game.fx.smoke(this.x, this.y - 1, 1, { alpha: 0.18, minF: 2, maxF: 3, life: 0.5 });
@@ -353,12 +356,35 @@ DG.Player = class extends DG.Actor {
   }
 
   /** Som e poeira dos passos, conforme o chão. */
+  /** Um passo na direção mv; no gelo liso quem manda é o embalo (glide). */
+  stride(game, mv, dt) {
+    if (this.iceT > 0) return;
+    this.moveBy(game, mv.x * this.moveSpeed * dt, mv.y * this.moveSpeed * dt);
+  }
+  /** Embalo no gelo: a velocidade muda devagar, então o herói demora a virar e a parar. */
+  glide(dt, game) {
+    if (!(this.iceT > 0)) {
+      this.slide = null;
+      return;
+    }
+    this.iceT -= dt;
+    const C = this.ctl;
+    let mx = (C.isDown('right') ? 1 : 0) - (C.isDown('left') ? 1 : 0), my = (C.isDown('down') ? 1 : 0) - (C.isDown('up') ? 1 : 0);
+    if (C.stick) { mx += C.stick.x; my += C.stick.y; }
+    const w = this.state === 'normal' ? DG.norm(mx, my) : { x: 0, y: 0 }, v = this.moveSpeed * 1.25;
+    if (!this.slide) this.slide = { x: w.x * v, y: w.y * v };
+    const k = 1 - Math.exp(-dt * (w.x || w.y ? 2.6 : 1.3));
+    this.slide.x += (w.x * v - this.slide.x) * k;
+    this.slide.y += (w.y * v - this.slide.y) * k;
+    if (this.state !== 'dash' && this.state !== 'charge' && Math.hypot(this.slide.x, this.slide.y) > 3 && this.moveBy(game, this.slide.x * dt, this.slide.y * dt)) this.slide.x = this.slide.y = 0;
+  }
+
   step(dt, game) {
     this.stepT = (this.stepT || 0) - dt;
     if (this.stepT > 0) return;
     this.stepT = 0.27;
     const z = game.dun.zoneAt(this.x, this.y - 2);
-    if (z === DG.ZONE.beach) game.fx.print(this.x, this.y - 1, this.face);
+    if (z === DG.ZONE.beach || (game.dun.biome && z >= 2)) game.fx.print(this.x, this.y - 1, this.face);
     else if (z === DG.ZONE.wood && DG.rand.chance(0.4)) game.fx.burst(this.x, this.y - 1, 2, ['#adb834', '#59683a'], { speed: 22 });
   }
 

@@ -62,7 +62,7 @@ DG.Particles = class {
     this.decals.push({ x, y, dir, enemy, t: 0, flip: DG.rand.chance(0.5) });
   }
 
-  /** Pegada na areia. */
+  /** Pegada na areia ou na neve (printColor). */
   print(x, y, face) {
     this.foot = !this.foot;
     if (this.decals.length > 80) this.decals.shift();
@@ -98,7 +98,7 @@ DG.Particles = class {
     for (const d of this.decals) {
       if (d.print) {
         const a = 0.5 * Math.max(0, 1 - d.t / 6);
-        if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = '#c79a5a'; ctx.fillRect(d.x - 1, d.y - 1, 2, 2); }
+        if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = this.printColor || '#c79a5a'; ctx.fillRect(d.x - 1, d.y - 1, 2, 2); }
         continue;
       }
       const img = DG.Assets.get(d.enemy ? DG.PATH.fx['eblood_' + d.dir] : DG.PATH.fx['blood_' + d.dir]);

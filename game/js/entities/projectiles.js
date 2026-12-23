@@ -103,7 +103,7 @@ DG.Projectile = class {
         for (const p of game.players) {
           if (!p.alive || DG.dist(this.x, this.hy, p.cx, p.cy) > this.aoe + 5) continue;
           const n = DG.norm(p.cx - this.x, p.cy - this.hy);
-          DG.Combat.hitPlayer(game, p, this.dmg, { kx: n.x * 120, ky: n.y * 120, source: this.ownerName });
+          DG.Combat.hitPlayer(game, p, this.dmg, { kx: n.x * 120, ky: n.y * 120, source: this.ownerName, effect: this.effect });
         }
       } else {
         for (const e of game.enemies) {

@@ -105,7 +105,7 @@ DG.Generator = {
       if (r !== start) addDoor(r, h.cells.filter((c) => this.onRing(r, c[0], c[1])), { locked: false });
     }
 
-    return { floor, seed, W, H, grid, rooms, halls, start, bossRoom, secrets, tunnel, doors, zone, sky: plan.sky };
+    return { floor, seed, W, H, grid, rooms, halls, start, bossRoom, secrets, tunnel, doors, zone, sky: plan.sky, biome: plan.biome || null };
   },
 
   /** Arredonda e irregulariza o contorno das salas ao ar livre (sem encostar nas passagens nem no centro). */

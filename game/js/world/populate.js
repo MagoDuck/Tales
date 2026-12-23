@@ -3,28 +3,52 @@
  * Povoamento do andar conforme o tipo de cada sala da planta: decoração com os objetos do pacote,
  * baús, armadilhas, chave, alavancas, alçapão de saída, inimigos e chefe.
  * O sorteio usa a semente fixa do andar, então o resultado é sempre o mesmo.
- * "depth" (1 a 9) é a dificuldade da sala: define inimigos, elites e ouro.
+ * "depth" (1 a 15) é a dificuldade da sala: define inimigos, elites e ouro.
  * Saída: descritores simples (o jogo cria os objetos em tempo de execução).
  */
 DG.Populate = {
   /** Quem vive em cada terreno, conforme a profundidade: [tipo, peso, profundidade mínima, máxima]. */
   HABITAT: {
-    beach: [['crab', 7, 1, 9], ['slime', 2, 1, 9], ['fox', 1, 2, 9]],
-    wood: [['slime', 4, 1, 6], ['boar', 2, 1, 9], ['fox', 1.6, 1, 9], ['goblin', 4, 2, 6], ['hunter', 2.5, 3, 6], ['masked', 1.2, 3, 6], ['spear', 3, 7, 9], ['crossbow', 2.5, 7, 9], ['rapier', 1.5, 7, 9]],
-    cliff: [['goblin', 5, 1, 9], ['hunter', 3, 2, 9], ['boar', 2.2, 1, 9], ['masked', 2.2, 3, 9], ['fox', 1, 2, 9], ['crab', 1, 1, 2]],
-    cave: [['rat', 5, 1, 9], ['slime', 3.5, 1, 9], ['goblin', 2.5, 2, 6], ['masked', 1.8, 3, 9], ['crab', 1.2, 1, 4], ['mace', 1.5, 7, 9]],
-    in: [['rat', 5, 1, 3], ['rat', 2, 4, 9], ['slime', 1.8, 1, 5], ['goblin', 4, 1, 6], ['hunter', 2, 3, 6], ['masked', 1.8, 3, 6], ['spear', 2, 5, 9], ['crossbow', 1.8, 6, 9],
-      ['guard', 2.6, 7, 9], ['halberd', 2, 7, 9], ['rapier', 2, 7, 9], ['mace', 1.8, 7, 9], ['executioner', 1.8, 8, 9], ['chaplain', 1.3, 7, 9]],
-    keep: [['spear', 4, 1, 9], ['guard', 3, 1, 9], ['crossbow', 3.4, 1, 9], ['halberd', 2, 1, 9], ['rapier', 2, 1, 9], ['mace', 1.7, 7, 9], ['executioner', 1.6, 8, 9], ['chaplain', 1.2, 7, 9]],
+    beach: [['crab', 7, 1, 15], ['slime', 2, 1, 15], ['fox', 1, 2, 15]],
+    wood: [['slime', 4, 1, 6], ['boar', 2, 1, 15], ['fox', 1.6, 1, 15], ['goblin', 4, 2, 6], ['hunter', 2.5, 3, 6], ['masked', 1.2, 3, 6], ['spear', 3, 13, 15], ['crossbow', 2.5, 13, 15], ['rapier', 1.5, 13, 15]],
+    cliff: [['goblin', 5, 1, 15], ['hunter', 3, 2, 15], ['boar', 2.2, 1, 15], ['masked', 2.2, 3, 15], ['fox', 1, 2, 15], ['crab', 1, 1, 2]],
+    cave: [['rat', 5, 1, 15], ['slime', 3.5, 1, 15], ['goblin', 2.5, 2, 6], ['masked', 1.8, 3, 15], ['crab', 1.2, 1, 4], ['mace', 1.5, 13, 15]],
+    in: [['rat', 5, 1, 3], ['rat', 2, 4, 15], ['slime', 1.8, 1, 5], ['goblin', 4, 1, 6], ['hunter', 2, 3, 6], ['masked', 1.8, 3, 6], ['spear', 2, 5, 15], ['crossbow', 1.8, 6, 15],
+      ['guard', 2.6, 13, 15], ['halberd', 2, 13, 15], ['rapier', 2, 13, 15], ['mace', 1.8, 13, 15], ['executioner', 1.8, 14, 15], ['chaplain', 1.3, 13, 15]],
+    keep: [['spear', 4, 1, 15], ['guard', 3, 1, 15], ['crossbow', 3.4, 1, 15], ['halberd', 2, 1, 15], ['rapier', 2, 1, 15], ['mace', 1.7, 1, 15], ['executioner', 1.6, 14, 15], ['chaplain', 1.2, 1, 15]],
   },
-  enemyPool(depth, land) {
-    const d = Math.min(9, depth);
-    return this.HABITAT[land].filter((e) => d >= e[2] && d <= e[3]).map((e) => [e[0], e[1]]);
+  /** Nestas regiões vive outra gente: substitui HABITAT. */
+  HABITAT_BIOME: {
+    desert: {
+      beach: [['snake', 3, 7, 9], ['crab', 3, 7, 9], ['scarab', 2.5, 7, 9], ['fox', 1.2, 7, 9]],
+      wood: [['snake', 3, 7, 9], ['bandit', 3, 7, 9], ['nomad', 2.6, 7, 9], ['scorpion', 2, 7, 9], ['fox', 1.4, 7, 9]],
+      cliff: [['scorpion', 3.4, 7, 9], ['bandit', 3, 7, 9], ['nomad', 3, 7, 9], ['snake', 2, 7, 9], ['scarab', 1.6, 7, 9], ['fox', 0.9, 7, 9]],
+      cave: [['scarab', 4.5, 7, 9], ['scorpion', 3, 7, 9], ['snake', 2.4, 7, 9], ['slime', 1.6, 7, 9], ['mummy', 1.4, 8, 9]],
+      in: [['mummy', 4.5, 7, 9], ['scarab', 3, 7, 9], ['sunpriest', 2.2, 7, 9], ['snake', 1.2, 7, 9], ['scorpion', 1.2, 7, 9]],
+    },
+    snow: {
+      beach: [['wolf', 2.6, 10, 12], ['slime', 2.4, 10, 12], ['wraith', 2.2, 10, 12], ['crab', 3, 10, 12]],
+      wood: [['wolf', 4.6, 10, 12], ['yeti', 2, 10, 12], ['witch', 2, 10, 12], ['boar', 2.6, 10, 12], ['fox', 1, 10, 12]],
+      cliff: [['wolf', 3, 10, 12], ['yeti', 3, 10, 12], ['witch', 2.2, 10, 12], ['wraith', 2.2, 10, 12], ['iceguard', 1.4, 11, 12], ['fox', 0.7, 10, 12]],
+      cave: [['yeti', 2.4, 10, 12], ['rat', 3, 10, 12], ['slime', 2.6, 10, 12], ['wraith', 2.4, 10, 12], ['sentinel', 1.2, 11, 12]],
+      in: [['iceguard', 3.4, 10, 12], ['sentinel', 2.6, 10, 12], ['witch', 2.2, 10, 12], ['wraith', 2.2, 10, 12], ['rat', 1.2, 10, 12]],
+    },
+  },
+  /** O que decora as salas ao ar livre: big (sólidos, em combates), camp (acampamentos), litter (chão), start (na chegada). */
+  PROPS: {
+    desert: { big: ['column', 'columnBroken', 'cactusL', 'cactusM', 'columnBroken', 'obelisk', 'rock1'], litter: ['ribs', 'bone', 'skull', 'bone', 'stick'], fence: ['pot', 'pot2', 'pot', 'cactusS'], patch: 'quicksand' },
+    snow: { big: ['snowRock', 'iceL', 'iceM', 'snowRock', 'iceL', 'rock1'], litter: ['stick', 'stick2', 'log1', 'bone'], fence: ['fence1', 'snowPile', 'fenceBroken', 'snowPile'], patch: 'ice' },
+  },
+  enemyPool(depth, land, biome = null) {
+    const list = biome ? this.HABITAT_BIOME[biome][land] : this.HABITAT[land], all = list.map((e) => e[3]);
+    const d = Math.min(Math.max(...all), depth);
+    return list.filter((e) => d >= e[2] && d <= e[3]).map((e) => [e[0], e[1]]);
   },
 
   run(dun, floor, rng) {
     const out = { objects: [], enemies: [], boss: null, start: null };
-    const W = dun.W;
+    const W = dun.W, biome = dun.biome, deco = this.PROPS[biome];
+    const pool = (depth, r) => this.enemyPool(depth, r.land, biome);
     const occ = new Set();
     const key = (x, y) => y * W + x;
     const px = (x, y) => ({ x: x * 16 + 8, y: y * 16 + 15 });
@@ -179,7 +203,8 @@ DG.Populate = {
           camp(r, true);
           const e = edgeCells(r);
           for (const c of e.slice(0, 3)) breakable(c[0], c[1]);
-          for (const c of e.slice(3, 6)) prop(r.land === 'beach' ? rng.pick(['log1', 'log2', 'log3']) : rng.pick(['rock1', 'rock4', 'stick']), c[0], c[1], { solid: false, flat: true });
+          for (const c of e.slice(3, 6)) prop(deco ? rng.pick(deco.litter) : r.land === 'beach' ? rng.pick(['log1', 'log2', 'log3']) : rng.pick(['rock1', 'rock4', 'stick']), c[0], c[1], { solid: false, flat: true });
+          if (biome === 'snow' && e[6]) prop('snowman', e[6][0], e[6][1]);
           break;
         }
         case 'open:barracks': {
@@ -187,13 +212,14 @@ DG.Populate = {
           if (r.w > 12) camp(r, true);
           const e = edgeCells(r);
           for (const c of e.slice(0, 3)) breakable(c[0], c[1]);
-          for (const c of e.slice(3, 6)) prop(rng.pick(['fence1', 'fence2', 'fenceBroken']), c[0], c[1]);
+          for (const c of e.slice(3, 6)) prop(rng.pick(deco ? deco.fence : ['fence1', 'fence2', 'fenceBroken']), c[0], c[1]);
+          if (biome === 'snow' && e[6]) prop('snowman', e[6][0], e[6][1]);
           break;
         }
         case 'open:storage': {
           for (const c of edgeCells(r).slice(0, Math.min(9, Math.floor(area / 9)))) {
             if (rng.chance(0.75)) breakable(c[0], c[1]);
-            else prop(rng.pick(r.land === 'beach' ? ['log1', 'log2', 'log3'] : ['stick', 'stick2', 'log1']), c[0], c[1], { solid: false, flat: true });
+            else prop(rng.pick(deco ? deco.litter : r.land === 'beach' ? ['log1', 'log2', 'log3'] : ['stick', 'stick2', 'log1']), c[0], c[1], { solid: false, flat: true });
           }
           break;
         }
@@ -210,12 +236,22 @@ DG.Populate = {
           for (let i = 0; i < Math.min(nb, e.length); i++) breakable(e[i][0], e[i][1]);
           for (let i = nb; i < Math.min(nb + rng.int(1, 4), e.length); i++) {
             const roll = rng.next();
-            if (roll < 0.45) prop(rng.pick(['boulder', 'rock1', 'rock4', 'rock5']), e[i][0], e[i][1]);
+            if (deco) roll < 0.7 ? prop(rng.pick(deco.big), e[i][0], e[i][1]) : prop(rng.pick(deco.litter), e[i][0], e[i][1], { solid: false, flat: true });
+            else if (roll < 0.45) prop(rng.pick(['boulder', 'rock1', 'rock4', 'rock5']), e[i][0], e[i][1]);
             else if (r.land === 'keep') prop(rng.pick(['fence1', 'fence2', 'fenceBroken']), e[i][0], e[i][1]);
             else if (roll < 0.75) prop(rng.pick(['bushS', 'bushM', 'bushL']), e[i][0], e[i][1]);
             else prop(rng.pick(['log1', 'log3', 'stick']), e[i][0], e[i][1], { solid: false, flat: true });
           }
           if (r.type === 'hall' || rng.chance(0.18)) { const c = innerCells(r, 3)[0]; if (c) fire(c[0], c[1]); }
+          if (deco && (r.type === 'hall' || rng.chance(0.6))) {
+            // areia movediça ou gelo liso: uma mancha de 4x3 tiles, só em piso livre
+            for (let n = r.type === 'hall' ? 2 : 1; n > 0; n--) {
+              const spot = innerCells(r, 2).find(([x, y]) => { for (let a = -2; a <= 1; a++) for (let b = -1; b <= 1; b++) if (!free(x + a, y + b) || nearOpen(r, x + a, y + b, 1) || dun.water[key(x + a, y + b)]) return false; return true; });
+              if (!spot) break;
+              for (let a = -2; a <= 1; a++) for (let b = -1; b <= 1; b++) take(spot[0] + a, spot[1] + b);
+              add({ kind: 'patch', type: deco.patch, x: spot[0] * 16, y: spot[1] * 16 + 8 });
+            }
+          }
           if (rng.chance(0.25)) {
             const c = edgeCells(r)[0];
             if (c) chest(c[0], c[1], 1);
@@ -335,7 +371,7 @@ DG.Populate = {
           if (r.reward === 'lair')
             for (const c of cells.slice(0, 2)) {
               take(c[0], c[1]);
-              out.enemies.push({ type: rng.weighted(this.enemyPool(depth + 1, r.land)), x: c[0] * 16 + 8, y: c[1] * 16 + 12, elite: true, depth });
+              out.enemies.push({ type: rng.weighted(pool(depth + 1, r)), x: c[0] * 16 + 8, y: c[1] * 16 + 12, elite: true, depth });
             }
           break;
         }
@@ -376,9 +412,9 @@ DG.Populate = {
       for (let i = 0; i < count && cells.length; i++) {
         const [x, y] = cells.pop();
         take(x, y);
-        let type = rng.weighted(this.enemyPool(depth, r.land));
+        let type = rng.weighted(pool(depth, r));
         // no máximo uma ladra e um curandeiro por sala
-        if ((type === 'fox' && foxes++) || (type === 'chaplain' && healers++)) type = this.enemyPool(depth, r.land)[0][0];
+        if ((type === 'fox' && foxes++) || (type === 'chaplain' && healers++)) type = pool(depth, r)[0][0];
         out.enemies.push({ type, x: x * 16 + 8, y: y * 16 + 12, elite: rng.chance(eliteChance), depth });
         if (type === 'rat' && cells.length && rng.chance(0.6)) {
           const [x2, y2] = cells.pop();
@@ -394,7 +430,7 @@ DG.Populate = {
         const g = innerCells(r, 1)[0];
         if (g) {
           take(g[0], g[1]);
-          out.enemies.push({ type: rng.weighted(this.enemyPool(depth, r.land).filter((k) => k[0] !== 'fox')), x: g[0] * 16 + 8, y: g[1] * 16 + 12, elite: true, depth });
+          out.enemies.push({ type: rng.weighted(pool(depth, r).filter((k) => k[0] !== 'fox')), x: g[0] * 16 + 8, y: g[1] * 16 + 12, elite: true, depth });
         }
       }
     }
@@ -422,8 +458,8 @@ DG.Populate = {
       }
     rng.shuffle(corridor);
     const g = (x, y) => dun.grid[key(x, y)];
-    let arrows = 1 + floor * 3;
-    let cspikes = 3 + floor * 3;
+    let arrows = Math.min(1 + floor * 3, 5 + floor);
+    let cspikes = Math.min(3 + floor * 3, 7 + floor);
     const usedTrap = [];
     const farFromTraps = (x, y) => usedTrap.every((t) => Math.abs(t[0] - x) + Math.abs(t[1] - y) > 6);
     for (const [x, y] of corridor) {
@@ -455,7 +491,7 @@ DG.Populate = {
       }
     }
     if (floor >= 2) {
-      let fires = floor * 3 - 2;
+      let fires = Math.min(floor * 3 - 2, 3 + floor);
       for (const [x, y] of corridor) {
         if (fires <= 0) break;
         if (occ.has(key(x, y)) || !farFromTraps(x, y)) continue;
@@ -465,7 +501,7 @@ DG.Populate = {
         fires--;
       }
     }
-    this.applyVariants(out.enemies, dun.seed);
+    this.applyVariants(out.enemies, dun.seed, biome);
     return out;
   },
 
@@ -493,11 +529,11 @@ DG.Populate = {
    * Troca parte dos inimigos por variantes coloridas do mesmo tipo (DG.ENEMY_VARIANTS), conforme a profundidade.
    * Usa um sorteio à parte: posições e quantidades não mudam, então os jogos salvos continuam valendo.
    */
-  applyVariants(enemies, seed) {
+  applyVariants(enemies, seed, biome = null) {
     const rng = new DG.RNG(seed ^ 0x51ab3c);
     const ids = Object.keys(DG.ENEMY_VARIANTS);
     for (const e of enemies) {
-      const options = ids.filter((id) => DG.ENEMY_VARIANTS[id].base === e.type && e.depth >= DG.ENEMY_VARIANTS[id].from);
+      const options = ids.filter((id) => { const v = DG.ENEMY_VARIANTS[id]; return v.base === e.type && e.depth >= v.from && (!v.biome || v.biome === biome) && !(v.not && v.not === biome); });
       if (options.length && rng.chance(options.length > 1 ? 0.55 : 0.4)) e.type = rng.pick(options);
     }
   },

@@ -15,6 +15,7 @@ DG.Dungeon = class {
     this.flowTarget = -1;
     this.flowTimer = 0;
     this.canvas = null; // desenhado no primeiro render()
+    DG.Tiles.biome = this.biome; // cores do cenário
     this.classify();
   }
 

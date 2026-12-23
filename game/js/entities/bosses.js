@@ -1,12 +1,14 @@
 'use strict';
 /*
- * Chefes (um no fim de cada andar). Usam sprites do pacote em escala inteira 2x (sem distorção),
+ * Chefes (um no fim de cada região). Usam sprites do pacote em escala inteira 2x (sem distorção),
  * com fases de combate, ataques especiais telegrafados e invocações.
  */
 DG.BOSSES = {
   1: { id: 'boar', base: 'boar', name: 'Presa-Rubra', title: 'O javali que derruba árvores', hp: 3600, dmg: 26, def: 3, speed: 58, xp: 260, radius: 11, tint: 'rgba(200,40,20,0.26)', phases: [0.5] },
   2: { id: 'mask', base: 'masked', name: 'Zugra', title: 'A Máscara de Osso', hp: 7400, dmg: 66, def: 7, speed: 42, xp: 650, radius: 12, tint: 'rgba(130,60,255,0.24)', phases: [0.6, 0.3] },
-  3: { id: 'lord', base: 'twinblade', name: 'Sir Aldren', title: 'A Lâmina Dupla de Ferro', hp: 15000, dmg: 66, def: 10, speed: 46, xp: 1300, radius: 12, tint: null, phases: [0.6, 0.3] },
+  3: { id: 'queen', base: 'scorpqueen', name: 'Selkhara', title: 'A Rainha Escorpião', hp: 13500, dmg: 80, def: 9, speed: 56, xp: 1050, radius: 13, tint: null, phases: [0.6, 0.3] },
+  4: { id: 'yeti', base: 'yetiking', name: 'Urrak', title: 'O Abominável', hp: 24000, dmg: 118, def: 10, speed: 46, xp: 1500, radius: 13, tint: null, phases: [0.6, 0.3], size: 3 },
+  5: { id: 'lord', base: 'twinblade', name: 'Sir Aldren', title: 'A Lâmina Dupla de Ferro', hp: 25000, dmg: 130, def: 10, speed: 46, xp: 1300, radius: 12, tint: null, phases: [0.6, 0.3] },
 };
 
 DG.Boss = class extends DG.Enemy {
@@ -15,7 +17,7 @@ DG.Boss = class extends DG.Enemy {
     super(b.base, x, y, 1, false);
     this.bdef = b;
     this.boss = true;
-    this.scale = 2;
+    this.scale = b.size || 2;
     this.hw = 6;
     this.hh = 4;
     this.name = b.name;
@@ -27,7 +29,7 @@ DG.Boss = class extends DG.Enemy {
     this.xp = b.xp;
     this.radius = b.radius;
     this.tint = b.tint;
-    this.level = floor * 3 + 3;
+    this.level = floor * 3 + 2;
     this.room = room;
     this.state = 'dormant';
     this.phase = 1;
@@ -44,7 +46,7 @@ DG.Boss = class extends DG.Enemy {
   }
 
   takeHit(game, dmg, kx, ky) {
-    if (this.state === 'dormant') return;
+    if (this.state === 'dormant' || this.buried) return;
     super.takeHit(game, dmg, kx, ky);
     if (this.dead) return;
     const ratio = this.hp / this.maxHp;
@@ -52,6 +54,8 @@ DG.Boss = class extends DG.Enemy {
     if (th !== undefined && ratio <= th) {
       this.phase++;
       this.invuln = 0.9;
+      this.hop = 0;
+      this.sink = 0;
       this.action = null;
       this.telegraph = null;
       this.nextAction = 1;
@@ -104,16 +108,18 @@ DG.Boss = class extends DG.Enemy {
   endAction(delay) {
     this.action = null;
     this.telegraph = null;
+    this.buried = false;
+    this.sink = 0;
     this.actionT = 0;
     this.nextAction = delay;
   }
 
   /** Fere todos os heróis a menos de r pixels (cada um é empurrado para longe do chefe). */
-  hitAround(game, r, dmg, knock) {
+  hitAround(game, r, dmg, knock, effect) {
     for (const h of game.players) {
       if (DG.dist(this.x, this.y, h.x, h.y) >= r) continue;
       const n = DG.norm(h.x - this.x, h.y - this.y);
-      DG.Combat.hitPlayer(game, h, dmg, { kx: n.x * knock, ky: n.y * knock, source: this.name });
+      DG.Combat.hitPlayer(game, h, dmg, { kx: n.x * knock, ky: n.y * knock, source: this.name, effect });
     }
   }
 
@@ -149,7 +155,7 @@ DG.Boss = class extends DG.Enemy {
     if (!this.struck && this.actionT > 0.3) {
       this.struck = true;
       DG.Sfx.play('swing');
-      this.hitAround(game, this.radius + 20, this.dmg, 220);
+      this.hitAround(game, this.radius + 20, this.dmg, 220, this.bdef.id === 'queen' ? 'poison' : undefined);
       game.slash(this, Math.atan2(p.y - this.y, p.x - this.x), this.radius + 14, 1.4, { color: '#ffd8d0', wide: 6 });
     }
     if (this.actionT > 0.5) {
@@ -170,6 +176,16 @@ DG.Boss = class extends DG.Enemy {
       opts.push(['dash', 2]);
       if (ph >= 2) opts.push(['whirl', 3], ['blades', 2.5]);
       if (ph >= 3 && this.summonCd <= 0) opts.push(['summon', 3]);
+    } else if (id === 'queen') {
+      opts.push(['burrow', 3], ['spit', 2.5]);
+      if (dist > 60) opts.push(['dash', 2]);
+      if (ph >= 2) opts.push(['sweepSpit', 2.5]);
+      if (ph >= 2 && this.summonCd <= 0) opts.push(['summon', 3]);
+    } else if (id === 'yeti') {
+      opts.push(['leap', 3], ['snowballs', 2.5]);
+      if (ph >= 2) opts.push(['icefall', 3]);
+      if (ph >= 2 && this.summonCd <= 0) opts.push(['summon', 2.5]);
+      if (ph >= 3) opts.push(['slam', 2]);
     } else {
       opts.push(['fan', 3], ['ring', 2], ['teleport', 1.5]);
       if (ph >= 2) opts.push(['spiral', 3]);
@@ -178,7 +194,7 @@ DG.Boss = class extends DG.Enemy {
     this.action = R.weighted(opts);
     this.actionT = 0;
     this.shots = 0;
-    this.chain = id === 'boar' && ph >= 2 ? 2 : id === 'lord' && ph >= 3 ? 1 : 0; // investidas seguidas
+    this.chain = id === 'boar' && ph >= 2 ? 2 : (id === 'lord' && ph >= 3) || ((id === 'queen' || id === 'yeti') && ph >= 2) ? 1 : 0; // investidas, mergulhos ou saltos seguidos
     this.aim = DG.norm(p.x - this.x, p.y - this.y);
   }
 
@@ -231,9 +247,9 @@ DG.Boss = class extends DG.Enemy {
     this.play('Attack', 8);
     if (this.actionT > 0.6 && !this.shots) {
       this.shots = 1;
-      const types = this.bdef.id === 'boar' ? ['boar', 'rat', 'rat'] : this.bdef.id === 'mask' ? ['goblin', 'hunter'] : ['guard', 'crossbow'];
+      const [types, cry] = { boar: [['boar', 'rat', 'rat'], 'Rooonc!'], mask: [['goblin', 'hunter'], 'Levantem-se!'], queen: [['scarab', 'scarab', 'scorpion'], 'Filhos da areia!'], yeti: [['wolf', 'wolf'], 'Auuuu!'], lord: [['guard', 'crossbow'], 'Guardas, a mim!'] }[this.bdef.id];
       for (const t of types) game.spawnMinion(t, this.x + DG.rand.range(-30, 30), this.y + DG.rand.range(-20, 20));
-      game.fx.text(this.x, this.y - 44, this.bdef.id === 'boar' ? 'Rooonc!' : this.bdef.id === 'mask' ? 'Levantem-se!' : 'Guardas, a mim!', '#ffb0b0', { life: 1.2 });
+      game.fx.text(this.x, this.y - 44, cry, '#ffb0b0', { life: 1.2 });
       this.summonCd = this.bdef.id === 'boar' ? 9 : 11;
     }
     if (this.actionT > 1) this.endAction(1);
@@ -274,6 +290,161 @@ DG.Boss = class extends DG.Enemy {
     }
     game.fx.smoke(this.x, this.y - 4, 1, { alpha: 0.25, minF: 1, maxF: 2 });
     if (this.actionT > 2.6) this.endAction(1.3);
+  }
+
+  /** Selkhara: mergulha na areia, segue o herói por baixo e sai de repente debaixo dele. */
+  burrow(dt, game, p) {
+    const DIVE = 0.45, TRACK = 1.25, WAIT = 0.5;
+    const t = this.actionT;
+    if (t < DIVE) {
+      this.play('Hurt', 8);
+      this.sink = t / DIVE;
+      if (DG.rand.chance(0.6)) game.fx.smoke(this.x, this.y - 2, 1, { alpha: 0.5, tint: '#d9a35c' });
+      return;
+    }
+    if (t < DIVE + TRACK) {
+      this.buried = true;
+      this.sink = 1;
+      const n = DG.norm(p.x - this.x, p.y - this.y), v = Math.min(210 * dt, DG.dist(p.x, p.y, this.x, this.y));
+      this.moveBy(game, n.x * v, n.y * v);
+      game.fx.smoke(this.x, this.y, 1, { alpha: 0.45, minF: 1, maxF: 3, tint: '#d9a35c', life: 0.5 });
+      return;
+    }
+    if (t < DIVE + TRACK + WAIT) {
+      this.telegraph = { type: 'circle', r: 30 };
+      if (DG.rand.chance(0.5)) game.fx.burst(this.x, this.y - 1, 2, ['#e0b169', '#b27c42'], { speed: 40 });
+      return;
+    }
+    if (this.buried) {
+      this.buried = false;
+      this.telegraph = null;
+      this.sink = 0;
+      this.animT = 0;
+      game.shake(5, 0.35);
+      DG.Sfx.play('break');
+      game.fx.burst(this.x, this.y - 4, 34, ['#e0b169', '#f6d596', '#b27c42'], { speed: 110, vz: 120 });
+      this.hitAround(game, 36, this.dmg * 1.35, 240, 'poison');
+      if (this.phase >= 3) for (let k = 0; k < 10; k++) game.spawnEnemyFireball(this, { x: Math.cos((k / 10) * 6.283), y: Math.sin((k / 10) * 6.283) }, this.dmg * 0.6, { speed: 95, effect: 'poison' });
+    }
+    this.play('Attack', 10);
+    if (t > DIVE + TRACK + WAIT + 0.55) {
+      if (this.chain > 0) {
+        this.chain--;
+        this.actionT = 0.2;
+        return;
+      }
+      this.endAction(1.2);
+    }
+  }
+
+  /** Selkhara: rajadas de veneno na direção do herói. */
+  spit(dt, game, p) {
+    this.play('Attack', 9);
+    this.setFacing(p.x - this.x, p.y - this.y);
+    const waves = this.phase + 1;
+    if (this.shots < waves && this.actionT > 0.5 + this.shots * 0.4) {
+      this.shots++;
+      const a0 = Math.atan2(p.cy - this.cy, p.cx - this.cx), n = this.shots % 2 ? 3 : 4;
+      for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * 0.26; game.spawnEnemyFireball(this, { x: Math.cos(a), y: Math.sin(a) }, this.dmg * 0.7, { speed: 135, effect: 'poison' }); }
+      DG.Sfx.play('fire');
+    }
+    if (this.actionT > 0.7 + waves * 0.4) this.endAction(0.9);
+  }
+
+  /** Selkhara: varre a arena com um jato de veneno que gira. */
+  sweepSpit(dt, game, p) {
+    this.play('Attack', 9);
+    if (!this.shots) {
+      this.shots = 1;
+      this.arc = Math.atan2(p.cy - this.cy, p.cx - this.cx) - 1.5;
+      this.arcT = 0;
+    }
+    this.arcT -= dt;
+    if (this.actionT > 0.45 && this.actionT < 1.95 && this.arcT <= 0) {
+      this.arcT = 0.085;
+      const a = this.arc + (this.actionT - 0.45) * 2;
+      this.setFacing(Math.cos(a), Math.sin(a));
+      for (const off of this.phase >= 3 ? [0, Math.PI] : [0]) game.spawnEnemyFireball(this, { x: Math.cos(a + off), y: Math.sin(a + off) }, this.dmg * 0.6, { speed: 125, effect: 'poison' });
+      DG.Sfx.play('shoot');
+    }
+    if (this.actionT > 2.2) this.endAction(1);
+  }
+
+  /** Urrak: salta sobre o herói; a queda racha o gelo. */
+  leap(dt, game, p) {
+    const WIND = 0.5, AIR = 0.75, t = this.actionT;
+    if (t < WIND) {
+      this.play('Hurt', 6);
+      this.setFacing(p.x - this.x, p.y - this.y);
+      if (Math.floor(t * 14) % 2) this.flash = 0.05;
+      this.from = { x: this.x, y: this.y };
+      const d = DG.dist(p.x, p.y, this.x, this.y), k = Math.min(1, 150 / (d || 1));
+      this.to = { x: this.x + (p.x - this.x) * k, y: this.y + (p.y - this.y) * k };
+      return;
+    }
+    if (t < WIND + AIR) {
+      this.play('Walk', 4);
+      const k = (t - WIND) / AIR, x = this.from.x + (this.to.x - this.from.x) * k, y = this.from.y + (this.to.y - this.from.y) * k;
+      this.moveBy(game, x - this.x, y - this.y);
+      this.hop = Math.sin(k * Math.PI) * 46;
+      this.telegraph = { type: 'circle', r: 30, at: this.to };
+      return;
+    }
+    if (!this.shots) {
+      this.shots = 1;
+      this.hop = 0;
+      this.telegraph = null;
+      game.shake(7, 0.4);
+      DG.Sfx.play('break');
+      game.fx.smoke(this.x, this.y, 12, { alpha: 0.6 });
+      game.fx.burst(this.x, this.y - 2, 26, ['#ffffff', '#c8f4ff', '#6fb0de'], { speed: 110 });
+      this.hitAround(game, 36, this.dmg * 1.35, 240, 'chill');
+      game.addHazard({ type: 'ring', x: this.x, y: this.y - 2, r: 10, maxR: 105, speed: 150, dmg: this.dmg * 0.8, color: '#c8f4ff', owner: this.name });
+    }
+    this.play('Attack', 8);
+    if (t > WIND + AIR + 0.45) {
+      if (this.chain > 0) {
+        this.chain--;
+        this.actionT = 0.15;
+        this.shots = 0;
+        return;
+      }
+      this.endAction(1.2);
+    }
+  }
+
+  /** Urrak: bolas de neve que esfriam. */
+  snowballs(dt, game, p) {
+    this.play('Attack', 9);
+    this.setFacing(p.x - this.x, p.y - this.y);
+    const waves = 2 + (this.phase >= 2 ? 1 : 0);
+    if (this.shots < waves && this.actionT > 0.5 + this.shots * 0.45) {
+      this.shots++;
+      const a0 = Math.atan2(p.cy - this.cy, p.cx - this.cx), n = this.phase >= 3 ? 5 : 3;
+      for (let k = 0; k < n; k++) { const a = a0 + (k - (n - 1) / 2) * 0.24; game.spawnEnemyFireball(this, { x: Math.cos(a), y: Math.sin(a) }, this.dmg * 0.7, { speed: 130, bolt: 'blue', effect: 'chill', scale: 1.6 }); }
+      DG.Sfx.play('shoot');
+    }
+    if (this.actionT > 0.7 + waves * 0.45) this.endAction(0.9);
+  }
+
+  /** Urrak: ruge e estacas de gelo caem em volta dos heróis (a marca no chão avisa antes). */
+  icefall(dt, game, p) {
+    this.play('Attack', 6);
+    if (!this.shots) {
+      this.shots = 1;
+      this.fallT = 0.35;
+      game.shake(3, 0.5);
+      DG.Sfx.play('boss');
+      game.fx.text(this.x, this.y - 60, 'GRRRAAA!', '#c8f4ff', { big: true, life: 1.1 });
+    }
+    this.fallT -= dt;
+    if (this.fallT <= 0 && this.actionT < 2.1) {
+      this.fallT = this.phase >= 3 ? 0.17 : 0.24;
+      const h = DG.rand.pick(game.players.filter((q) => q.alive)) || p, near = DG.rand.chance(0.4) ? 6 : 58;
+      const x = h.x + DG.rand.range(-near, near), y = h.y + DG.rand.range(-near, near) * 0.8;
+      if (!game.dun.solidAt(x, y)) game.addHazard({ type: 'ring', x, y, r: 3, maxR: 20, speed: 90, dmg: this.dmg * 0.75, color: '#c8f4ff', owner: this.name, delay: 0.8, warn: 0.8, icicle: true });
+    }
+    if (this.actionT > 2.5) this.endAction(1);
   }
 
   /** Sir Aldren: leques de lâminas arremessadas. */
@@ -367,7 +538,8 @@ DG.Boss = class extends DG.Enemy {
         ctx.lineWidth = 1;
       } else {
         ctx.beginPath();
-        ctx.ellipse(this.x, this.y - 2, this.telegraph.r * 1.3, this.telegraph.r, 0, 0, Math.PI * 2);
+        const at = this.telegraph.at || this;
+        ctx.ellipse(at.x, at.y - 2, this.telegraph.r * 1.3, this.telegraph.r, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -380,6 +552,19 @@ DG.Boss = class extends DG.Enemy {
       ctx.ellipse(this.x, this.y - 2, 18, 8, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
+    }
+    if (this.buried && !this.dead) return; // debaixo da areia
+    if (this.sink > 0 && !this.dead) {
+      // afundando: some da cintura para baixo
+      const s = this.scale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(this.x - 40, this.y - 100, 80, 100);
+      ctx.clip();
+      ctx.translate(0, this.sink * 24 * s);
+      super.draw(ctx);
+      ctx.restore();
+      return;
     }
     super.draw(ctx);
   }
