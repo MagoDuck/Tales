@@ -1,5 +1,6 @@
 # Pacotes originais da CraftPix: o jogo só usa as imagens copiadas para game/assets/
 craftpix-net-*/
+/gui/
 
 # Configurações locais
 .claude/

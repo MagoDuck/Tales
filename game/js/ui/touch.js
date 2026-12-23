@@ -213,16 +213,16 @@ DG.Touch = {
     // joystick
     const s = this.stick || { ox: 58, oy: g.uiH - 60, x: 58, y: g.uiH - 60, idle: true };
     ctx.globalAlpha = s.idle ? 0.35 : 0.8;
-    this.circle(ctx, s.ox, s.oy, this.R, 'rgba(20,16,30,0.45)', 'rgba(232,220,200,0.55)');
-    this.circle(ctx, s.x, s.y, 15, 'rgba(232,220,200,0.45)', 'rgba(255,255,255,0.7)');
+    this.circle(ctx, s.ox, s.oy, this.R, 'rgba(62,31,29,0.45)', 'rgba(229,214,161,0.7)');
+    U.knob(ctx, s.x, s.y, 15, !s.idle);
     ctx.globalAlpha = 1;
     // botões
     const held = new Set([...this.owners.values()].filter((o) => o.kind === 'btn').map((o) => o.b.id));
     for (const b of this.buttons()) {
       const on = held.has(b.id);
       const noMana = b.mana && p.mp < b.mana;
-      ctx.globalAlpha = b.small ? 0.75 : 0.85;
-      this.circle(ctx, b.x, b.y, b.r, on ? 'rgba(255,225,74,0.35)' : 'rgba(20,16,30,0.55)', on ? '#ffe14a' : 'rgba(232,220,200,0.6)');
+      ctx.globalAlpha = b.small ? 0.85 : 0.9;
+      U.knob(ctx, b.x, b.y, b.r + 1, on);
       if (b.cd > 0) {
         ctx.fillStyle = 'rgba(8,6,16,0.65)';
         ctx.beginPath();

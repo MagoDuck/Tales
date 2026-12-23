@@ -2,7 +2,8 @@
 /*
  * Catálogo e carregador de recursos.
  * As imagens dos dois pacotes novos ficam em game/assets/ilha/ e game/assets/fortaleza/ (só as que o jogo usa).
- * Os blocos de interiores, o rato e a interface vêm do Ecos da Masmorra e estão em game/assets/ecos/.
+ * As janelas, os botões e os ícones coloridos da interface estão em game/assets/gui/ (pacote de interface da CraftPix).
+ * Os blocos de interiores, o rato e os ícones pequenos vêm do Ecos da Masmorra e estão em game/assets/ecos/.
  */
 DG.ASSET_ROOT = '../';
 
@@ -45,12 +46,11 @@ DG.PATH = (() => {
     },
     obj: (folder, n) => `${T}2 Objects/${folder}/${n}.png`,
     gui: {
-      panel: (n) => `${G}1 Interface/TileMap${n}.png`,
-      bars: G + '4 Bars/BarsMap.png',
-      buttons: G + '2 Buttons/ButtonsMap.png',
       icons: (n) => `${G}3 Icons/Iconset${n}.png`,
       logo: G + '6 Logo/1.png',
       fog: G + 'Fog.png',
+      /** Peças da interface (ver DG.UI). */
+      kit: Object.fromEntries(Object.entries({ windows: 'janelas', edges: 'bordas', buttons: 'botoes', slots: 'espacos', icons: 'icones', portrait: 'retrato', end: 'fim' }).map(([k, n]) => [k, `game/assets/gui/${n}.png`])),
       frames: FORT + 'UI/UI.png', // molduras e ícones brancos dos pacotes novos
     },
   };
@@ -140,9 +140,8 @@ DG.Assets = {
     for (const s of Object.values(DG.SPRITES)) for (const a of Object.values(s.anims)) out.push(...(s.dirs ? DG.CHAR_DIRS.map(a) : [a]));
     out.push(...Object.values(P.fx), ...Object.values(P.anim));
     for (const [folder, n] of Object.entries(DG.OBJ_COUNTS)) for (let i = 1; i <= n; i++) out.push(P.obj(folder, i));
-    for (const n of [1, 3, 4, 5, 6, 7]) out.push(P.gui.panel(n));
     for (let n = 1; n <= 7; n++) out.push(P.gui.icons(n));
-    out.push(P.gui.bars, P.gui.buttons, P.gui.logo, P.gui.fog, P.gui.frames);
+    out.push(...Object.values(P.gui.kit), P.gui.logo, P.gui.fog, P.gui.frames);
     return [...new Set(out)];
   },
 

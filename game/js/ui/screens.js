@@ -32,6 +32,7 @@ DG.Screens = class {
 
   open(name) {
     const g = this.g;
+    this.win = null;
     if (name === 'controls') this.prev = g.state;
     if (name === 'coopSelect') this.picks = null;
     g.state = name;
@@ -42,6 +43,20 @@ DG.Screens = class {
     if (name === 'title' && !g.dun) g.setupTitleBackdrop();
     DG.Sfx.play('click');
     DG.Input.endFrame();
+  }
+
+  /** Janela com o X de fechar no canto (close = true). */
+  window(ctx, x, y, w, h, title, close, wood) {
+    DG.UI.window(ctx, x, y, w, h, title, { close, wood });
+    if (close) this.win = { x: x + w - 18, y: y - 4, w: 22, h: 20 };
+  }
+  /** Clicaram no X da janela aberta? */
+  closeClicked() {
+    const I = DG.Input, m = this.g.mouseUI(), r = this.win;
+    if (!r || !I.mouse.clicked || !DG.UI.inRect(m.x, m.y, r.x, r.y, r.w, r.h)) return false;
+    I.endFrame();
+    I.mouse.down = false;
+    return true;
   }
 
   // ------------------------------------------------------------------ menus genéricos
@@ -69,8 +84,9 @@ DG.Screens = class {
     for (const b of this.buttons) {
       const sel = b.i === this.sel;
       ctx.globalAlpha = b.it.disabled ? 0.4 : 1;
-      DG.UI.button(ctx, b.x, b.y, b.w, b.h, b.it.label, { hover: sel, color: sel ? 'orange' : 'slate' });
+      DG.UI.button(ctx, b.x, b.y, b.w, b.h, b.it.label, { hover: sel });
       ctx.globalAlpha = 1;
+      if (sel) DG.UI.pointer(ctx, b.x - 12 + Math.round(Math.sin(this.t * 5)), b.y + 3);
     }
   }
 
@@ -92,7 +108,7 @@ DG.Screens = class {
         break;
       }
       case 'coopMenu':
-        if (I.isPressed('back')) return this.open('title');
+        if (I.isPressed('back') || this.closeClicked()) return this.open('title');
         this.menu([
           { label: 'Continuar a dois', action: () => g.continueRun(true) },
           { label: 'Novo jogo a dois', action: () => this.open('confirmNew') },
@@ -103,7 +119,7 @@ DG.Screens = class {
         this.updateCoopSelect();
         break;
       case 'confirmNew':
-        if (I.isPressed('back')) return this.open('title');
+        if (I.isPressed('back') || this.closeClicked()) return this.open('title');
         this.menu([
           { label: 'Voltar', action: () => this.open('title') },
           { label: 'Começar de novo', action: () => this.open('difficulty') },
@@ -111,7 +127,7 @@ DG.Screens = class {
         break;
       case 'difficulty': {
         const leave = () => this.open(this.newCoop && g.hasSave(true) ? 'coopMenu' : 'title');
-        if (I.isPressed('back')) return leave();
+        if (I.isPressed('back') || this.closeClicked()) return leave();
         this.menu([
           ...DG.DIFFICULTY_ORDER.map((id) => ({ label: DG.DIFFICULTY[id].name, action: () => { g.difficulty = id; this.open(this.newCoop ? 'coopSelect' : 'classSelect'); } })),
           { label: 'Voltar', action: leave },
@@ -140,7 +156,7 @@ DG.Screens = class {
         break;
       case 'paused': // não usado (mantido por compatibilidade)
       case 'pause': {
-        if (I.isPressed('pause') && this.t > 0.1) { g.state = 'playing'; I.endFrame(); return; }
+        if ((I.isPressed('pause') && this.t > 0.1) || this.closeClicked()) { g.state = 'playing'; I.endFrame(); return; }
         this.menu([
           { label: 'Continuar', action: () => { g.state = 'playing'; } },
           { label: 'Inventário', action: () => this.openInventory(g.player) },
@@ -229,9 +245,9 @@ DG.Screens = class {
     const g = this.g, U = DG.UI;
     const w = 200, x = g.uiW / 2 - w / 2, y = g.uiH / 2;
     U.text(ctx, 'Carregando...', x, y - 14, { color: '#e8dcc8' });
-    ctx.fillStyle = '#2a2438';
+    ctx.fillStyle = U.WOOD;
     ctx.fillRect(x, y, w, 8);
-    ctx.fillStyle = '#ffa526';
+    ctx.fillStyle = '#68c97e';
     ctx.fillRect(x + 1, y + 1, (w - 2) * g.loadProgress, 6);
   }
 
@@ -240,7 +256,10 @@ DG.Screens = class {
     this.dim(ctx, 0.35);
     const scale = g.uiW > 520 && g.uiH > 330 ? 2 : 1;
     this.logo(ctx, g.uiW / 2, Math.round(g.uiH * 0.12), scale);
-    U.text(ctx, 'Da praia ao deserto, da neve à fortaleza', g.uiW / 2, Math.round(g.uiH * 0.12) + 42 * scale + 40, { align: 'center', color: '#e0d4c4' });
+    const b0 = this.buttons[0], b1 = this.buttons[this.buttons.length - 1], ty = Math.round(g.uiH * 0.12) + 42 * scale + 40;
+    // em telas baixas não sobra lugar para o subtítulo entre os heróis e o menu
+    if (!b0 || ty + 12 < b0.y - 10) U.text(ctx, 'Da praia ao deserto, da neve à fortaleza', g.uiW / 2, ty, { align: 'center', color: '#e0d4c4', outline: true });
+    if (b0) U.panel(ctx, b0.x - 20, b0.y - 10, b0.w + 40, b1.y + b1.h - b0.y + 20, 'paper');
     this.drawMenu(ctx);
     U.text(ctx, DG.Input.touchMode ? 'Toque para escolher' : 'Setas/WASD + Enter ou mouse', g.uiW / 2, g.uiH - 14, { align: 'center', color: '#b4b0c2' });
     U.text(ctx, 'v' + DG.VERSION, g.uiW - 4, g.uiH - 14, { align: 'right', color: '#5c586a' });
@@ -250,10 +269,9 @@ DG.Screens = class {
     const g = this.g, U = DG.UI;
     this.dim(ctx, 0.7);
     const w = 230, h = 116, x = g.uiW / 2 - w / 2, y = g.uiH / 2 - 52;
-    U.panel(ctx, x, y, w, h, 'header', 1);
-    U.text(ctx, this.newCoop ? 'Novo jogo a dois' : 'Novo jogo', x + w / 2, y + 5, { align: 'center', color: '#ffe14a' });
-    U.text(ctx, this.newCoop ? 'Vocês têm um jogo salvo.' : 'Você tem um jogo salvo.', x + w / 2, y + 24, { align: 'center' });
-    U.text(ctx, 'Começar de novo apaga o progresso.', x + w / 2, y + 36, { align: 'center', color: '#ff9a9a' });
+    this.window(ctx, x, y, w, h, this.newCoop ? 'Novo jogo a dois' : 'Novo jogo', true);
+    U.ink(ctx, this.newCoop ? 'Vocês têm um jogo salvo.' : 'Você tem um jogo salvo.', x + w / 2, y + 24, { align: 'center' });
+    U.ink(ctx, 'Começar de novo apaga o progresso.', x + w / 2, y + 36, { align: 'center', color: '#ff9a9a' });
     this.drawMenu(ctx);
   }
 
@@ -261,11 +279,10 @@ DG.Screens = class {
     const g = this.g, U = DG.UI;
     this.dim(ctx, 0.7);
     const w = 270, h = 176, x = g.uiW / 2 - w / 2, y = g.uiH / 2 - 72;
-    U.panel(ctx, x, y, w, h, 'header', 1);
-    U.text(ctx, 'Dificuldade', x + w / 2, y + 5, { align: 'center', color: '#ffe14a' });
+    this.window(ctx, x, y, w, h, 'Dificuldade', true);
     const d = DG.DIFFICULTY[DG.DIFFICULTY_ORDER[this.sel]];
-    if (d) U.text(ctx, d.desc, x + w / 2, y + h - 32, { align: 'center', color: d.color });
-    U.text(ctx, 'Não pode ser mudada durante a jornada.', x + w / 2, y + h - 18, { align: 'center', color: '#b4b0c2' });
+    if (d) U.ink(ctx, d.desc, x + w / 2, y + h - 32, { align: 'center', color: d.color });
+    U.ink(ctx, 'Não pode ser mudada durante a jornada.', x + w / 2, y + h - 18, { align: 'center', color: '#b4b0c2' });
     this.drawMenu(ctx);
   }
 
@@ -273,9 +290,8 @@ DG.Screens = class {
     const g = this.g, U = DG.UI;
     this.dim(ctx, 0.7);
     const w = 220, h = 128, x = g.uiW / 2 - w / 2, y = g.uiH / 2 - 58;
-    U.panel(ctx, x, y, w, h, 'header', 1);
-    U.text(ctx, 'Cooperativo local', x + w / 2, y + 5, { align: 'center', color: '#ffe14a' });
-    U.text(ctx, 'Dois jogadores na mesma tela', x + w / 2, y + 22, { align: 'center', color: '#e8dcc8' });
+    this.window(ctx, x, y, w, h, 'Cooperativo local', true);
+    U.ink(ctx, 'Dois jogadores na mesma tela', x + w / 2, y + 22, { align: 'center', color: '#e8dcc8' });
     this.drawMenu(ctx);
   }
 
@@ -333,20 +349,19 @@ DG.Screens = class {
   drawCoopSelect(ctx) {
     const g = this.g, U = DG.UI, I = DG.Input, L = this.coopLayout(), C = I.controllers(2);
     const P = this.picks || [{ sel: 0, ok: false }, { sel: 1, ok: false }];
-    ctx.fillStyle = '#0d0b14';
+    ctx.fillStyle = '#1f1512';
     ctx.fillRect(0, 0, g.uiW, g.uiH);
     U.text(ctx, 'Escolham seus heróis', g.uiW / 2, Math.max(8, L.cards[0].y - 26), { align: 'center', size: 16, color: '#ffe14a' });
     L.cards.forEach((c, k) => {
       const cls = DG.CLASSES[DG.CLASS_ORDER[k]];
       const who = [0, 1].filter((i) => P[i].sel === k);
-      U.panel(ctx, c.x, c.y, c.w, c.h, 'header', who.length ? 4 : 1);
-      U.text(ctx, cls.name, c.x + c.w / 2, c.y + 5, { align: 'center', color: who.length ? '#fff4d8' : cls.color });
+      this.window(ctx, c.x, c.y, c.w, c.h, cls.name, false, !who.length);
       const anim = who.length ? 'Walk' : 'Idle', sc = c.w >= 100 && c.h >= 130 ? 3 : 2;
       const img = DG.Assets.strip(cls.sprite, 'D', anim), f = Math.floor(this.t * (who.length ? 9 : 6)) % DG.Assets.frames(cls.sprite, anim);
       DG.Gfx.shadow(ctx, c.x + c.w / 2, c.y + 22 + 16 * sc, sc, 0.5);
       ctx.drawImage(img, f * 32, 14, 32, 18, Math.round(c.x + c.w / 2 - 16 * sc), c.y + 22 - sc, 32 * sc, 18 * sc);
       let ty = c.y + 28 + 17 * sc;
-      for (const l of U.wrap(ctx, cls.desc, c.w - 14)) { if (ty < c.y + c.h - 10) U.text(ctx, l, c.x + 7, ty, { color: '#e8dcc8' }); ty += 10; }
+      for (const l of U.wrap(ctx, cls.desc, c.w - 14)) { if (ty < c.y + c.h - 10) U.ink(ctx, l, c.x + 7, ty, { color: '#e8dcc8' }); ty += 10; }
       // marcas de quem está nesta carta
       for (const i of who) {
         const mx = i ? c.x + c.w - 27 : c.x + 5;
@@ -362,9 +377,9 @@ DG.Screens = class {
     });
     L.info.forEach((r, i) => {
       const c = C[i], k = (a) => c.label(a);
-      U.panel(ctx, r.x, r.y, r.w, r.h, 'header', 1);
-      U.text(ctx, 'Jogador ' + (i + 1), r.x + 8, r.y + 5, { color: DG.PLAYER_COLORS[i] });
-      U.text(ctx, P[i].ok ? 'Pronto!' : 'Escolhendo...', r.x + r.w - 8, r.y + 5, { align: 'right', color: P[i].ok ? '#7dff7d' : '#e0d4c4' });
+      U.panel(ctx, r.x, r.y, r.w, r.h, 'windowWood');
+      U.text(ctx, 'Jogador ' + (i + 1), r.x + 8, r.y + 3, { color: DG.PLAYER_COLORS[i] });
+      U.text(ctx, P[i].ok ? 'Pronto!' : 'Escolhendo...', r.x + r.w - 8, r.y + 3, { align: 'right', color: P[i].ok ? '#7dff7d' : '#e0d4c4' });
       const ok = c.kind === 'pad' ? 'A' : c.kind === 'kb1' ? 'F' : c.kind === 'kb2' ? 'J ou Enter' : 'Enter';
       const lines = [
         c.name,
@@ -373,7 +388,7 @@ DG.Screens = class {
         'Habilidades: ' + k('skill1') + ' e ' + k('skill2') + '   Esquiva: ' + (k('dash') === 'Esp' ? 'Espaço' : k('dash')),
         'Usar: ' + k('interact') + '   Inventário: ' + k('inventory'),
       ];
-      lines.forEach((l, n) => U.text(ctx, l, r.x + 8, r.y + 21 + n * 12, { color: n ? '#e8dcc8' : '#ffe9a0' }));
+      lines.forEach((l, n) => U.ink(ctx, l, r.x + 8, r.y + 21 + n * 12, { color: n ? '#e8dcc8' : '#ffe9a0' }));
     });
     const m = g.mouseUI(), s = L.swap;
     if (I.coopOptions().length > 1) U.button(ctx, s.x, s.y, s.w, s.h, 'Trocar controles (Tab)', { hover: U.inRect(m.x, m.y, s.x, s.y, s.w, s.h) });
@@ -391,15 +406,15 @@ DG.Screens = class {
 
   drawClassSelect(ctx) {
     const g = this.g, U = DG.UI;
-    ctx.fillStyle = '#0d0b14';
+    ctx.fillStyle = '#1f1512';
     ctx.fillRect(0, 0, g.uiW, g.uiH);
     U.text(ctx, 'Escolha seu herói', g.uiW / 2, 16, { align: 'center', size: 16, color: '#ffe14a' });
     const cards = this.classCards();
     cards.forEach((c, i) => {
       const cls = DG.CLASSES[DG.CLASS_ORDER[i]];
       const sel = i === this.sel;
-      U.panel(ctx, c.x, c.y, c.w, c.h, 'header', sel ? 4 : 1);
-      U.text(ctx, cls.name, c.x + c.w / 2, c.y + 5, { align: 'center', color: sel ? '#fff4d8' : cls.color });
+      this.window(ctx, c.x, c.y, c.w, c.h, cls.name, false, !sel);
+      if (sel) U.select(ctx, c.x - 1, c.y, c.w + 2, c.h);
       // sprite animado (idle ou ataque quando selecionado)
       const anim = sel && Math.floor(this.t) % 3 === 2 ? 'Attack' : sel ? 'Walk' : 'Idle';
       const img = DG.Assets.strip(cls.sprite, 'D', anim);
@@ -409,10 +424,10 @@ DG.Screens = class {
       DG.Gfx.shadow(ctx, c.x + c.w / 2, c.y + 24 + 16 * sc, sc, 0.5);
       ctx.drawImage(img, f * 32, 14 , 32, 18, Math.round(c.x + c.w / 2 - 16 * sc), c.y + 24 - sc, 32 * sc, 18 * sc);
       let ty = c.y + 32 + 17 * sc;
-      for (const l of U.wrap(ctx, cls.desc, c.w - 14)) { U.text(ctx, l, c.x + 7, ty, { color: '#e8dcc8' }); ty += 10; }
+      for (const l of U.wrap(ctx, cls.desc, c.w - 14)) { U.ink(ctx, l, c.x + 7, ty, { color: '#e8dcc8' }); ty += 10; }
       ty += 4;
       const b = cls.base;
-      const row = (label, v, icon, set) => { U.icon(ctx, icon, c.x + 7, ty, set); U.text(ctx, label, c.x + 18, ty, { color: '#e0d4c4' }); U.text(ctx, '' + v, c.x + c.w - 7, ty, { align: 'right' }); ty += 10; };
+      const row = (label, v, icon, set) => { U.badge(ctx, icon, c.x + 8, ty, set); U.ink(ctx, label, c.x + 21, ty, { color: '#e0d4c4' }); U.ink(ctx, '' + v, c.x + c.w - 7, ty, { align: 'right' }); ty += 10; };
       if (ty + 50 < c.y + c.h) {
         row('Vida', b.hp, DG.ICON.heart, 1);
         row('Mana', b.mp, DG.ICON.bolt, 6);
@@ -428,8 +443,7 @@ DG.Screens = class {
     const g = this.g, U = DG.UI;
     this.dim(ctx, 0.8);
     const w = Math.min(330, g.uiW - 20), h = Math.min(250, g.uiH - 20), x = g.uiW / 2 - w / 2, y = g.uiH / 2 - h / 2;
-    U.panel(ctx, x, y, w, h, 'header', 1);
-    U.text(ctx, 'Controles', x + w / 2, y + 5, { align: 'center', color: '#ffe14a' });
+    this.window(ctx, x, y, w, h, 'Controles', true);
     const touch = DG.Input.touchMode;
     if (g.coop) return this.drawCoopControls(ctx, x, y, w, h);
     const rows = touch
@@ -444,10 +458,10 @@ DG.Screens = class {
       ];
     const step = Math.min(18, (h - 50) / rows.length);
     rows.forEach((r, i) => {
-      U.text(ctx, r[0], x + 14, y + 26 + i * step, { color: '#e0d4c4' });
-      U.text(ctx, r[1], x + w - 14, y + 26 + i * step, { align: 'right' });
+      U.ink(ctx, r[0], x + 14, y + 26 + i * step, { color: '#e0d4c4' });
+      U.ink(ctx, r[1], x + w - 14, y + 26 + i * step, { align: 'right' });
     });
-    U.text(ctx, touch ? 'Toque para voltar' : 'Clique ou Enter para voltar', x + w / 2, y + h - 16, { align: 'center', color: '#b4b0c2' });
+    U.ink(ctx, touch ? 'Toque para voltar' : 'Clique ou Enter para voltar', x + w / 2, y + h - 16, { align: 'center', color: '#b4b0c2' });
   }
 
   drawCoopControls(ctx, x, y, w, h) {
@@ -457,27 +471,26 @@ DG.Screens = class {
     rows.push(['Poções', ...C.map((c) => ['pot1', 'pot2', 'pot3', 'pot4'].map((a) => c.label(a)).join(' '))]);
     const c1 = x + w * 0.52, c2 = x + w * 0.82;
     C.forEach((c, i) => {
-      U.text(ctx, 'Jogador ' + (i + 1), i ? c2 : c1, y + 24, { align: 'center', color: DG.PLAYER_COLORS[i] });
-      U.text(ctx, c.name.replace('Teclado: ', '').replace(' e mouse', ''), i ? c2 : c1, y + 35, { align: 'center', color: '#e0d4c4' });
+      U.ink(ctx, 'Jogador ' + (i + 1), i ? c2 : c1, y + 24, { align: 'center', color: DG.PLAYER_COLORS[i] });
+      U.ink(ctx, c.name.replace('Teclado: ', '').replace(' e mouse', ''), i ? c2 : c1, y + 35, { align: 'center', color: '#e0d4c4' });
     });
     const step = Math.min(17, (h - 96) / rows.length);
     rows.forEach((r, i) => {
-      U.text(ctx, r[0], x + 14, y + 52 + i * step, { color: '#e0d4c4' });
-      U.text(ctx, r[1], c1, y + 52 + i * step, { align: 'center' });
-      U.text(ctx, r[2], c2, y + 52 + i * step, { align: 'center' });
+      U.ink(ctx, r[0], x + 14, y + 52 + i * step, { color: '#e0d4c4' });
+      U.ink(ctx, r[1], c1, y + 52 + i * step, { align: 'center' });
+      U.ink(ctx, r[2], c2, y + 52 + i * step, { align: 'center' });
     });
     const mouse = C.findIndex((c) => c.mouse);
-    if (C.some((c) => c.kind === 'kb2')) U.text(ctx, 'Numérico: 1 2 3 atacam, 0 esquiva, Enter usa, 7 8 9 poções', x + w / 2, y + h - 40, { align: 'center', color: '#ffe9a0' });
-    if (mouse >= 0) U.text(ctx, 'O mouse também mira e ataca pelo jogador ' + (mouse + 1), x + w / 2, y + h - 28, { align: 'center', color: '#ffe9a0' });
-    U.text(ctx, 'Clique ou Enter para voltar', x + w / 2, y + h - 16, { align: 'center', color: '#b4b0c2' });
+    if (C.some((c) => c.kind === 'kb2')) U.ink(ctx, 'Numérico: 1 2 3 atacam, 0 esquiva, Enter usa, 7 8 9 poções', x + w / 2, y + h - 40, { align: 'center', color: '#ffe9a0' });
+    if (mouse >= 0) U.ink(ctx, 'O mouse também mira e ataca pelo jogador ' + (mouse + 1), x + w / 2, y + h - 28, { align: 'center', color: '#ffe9a0' });
+    U.ink(ctx, 'Clique ou Enter para voltar', x + w / 2, y + h - 16, { align: 'center', color: '#b4b0c2' });
   }
 
   drawPause(ctx) {
     const g = this.g, U = DG.UI;
     this.dim(ctx, 0.6);
     const w = 190, h = g.coop ? 216 : 190, x = g.uiW / 2 - w / 2, y = g.uiH / 2 - (g.coop ? 113 : 100);
-    U.panel(ctx, x, y, w, h, 'header', 1);
-    U.text(ctx, 'Pausado - ' + g.diff.name, x + w / 2, y + 5, { align: 'center', color: '#ffe14a' });
+    this.window(ctx, x, y, w, h, 'Pausado - ' + g.diff.name, true);
     this.drawMenu(ctx);
   }
 
@@ -503,8 +516,7 @@ DG.Screens = class {
     const g = this.g, U = DG.UI;
     this.dim(ctx, 0.75);
     const w = Math.min(g.uiW - 20, 440), h = Math.min(g.uiH - 20, 330), x = g.uiW / 2 - w / 2, y = g.uiH / 2 - h / 2;
-    U.panel(ctx, x, y, w, h, 'header', 1);
-    U.text(ctx, 'Mapa - Região ' + g.floor + ': ' + DG.LAYOUTS[g.floor].name, x + w / 2, y + 5, { align: 'center', color: '#ffe14a' });
+    this.window(ctx, x, y, w, h, 'Mapa - Região ' + g.floor + ': ' + DG.LAYOUTS[g.floor].name, true);
     const zoom = Math.max(1, Math.floor(Math.min((w - 24) / g.dun.W, (h - 48) / g.dun.H) * 2) / 2);
     DG.HUD.drawMinimap(ctx, g, x + 10, y + 20, w - 20, h - 44, zoom, true);
     const leg = [...(g.coop ? [[DG.PLAYER_COLORS[0], 'J1'], [DG.PLAYER_COLORS[1], 'J2']] : [['#ffffff', 'Você']]), ['#ffd23f', 'Baú'], ['#3fe0c0', 'Mercador'], ['#7fb2ff', 'Saída'], ['#e8434b', 'Inimigo'], ['#dca03c', 'Porta']];
@@ -512,11 +524,11 @@ DG.Screens = class {
     for (const [c, t] of leg) {
       ctx.fillStyle = c;
       ctx.fillRect(lx, y + h - 17, 5, 5);
-      U.text(ctx, t, lx + 8, y + h - 19, { color: '#e0d4c4' });
+      U.ink(ctx, t, lx + 8, y + h - 19, { color: '#e0d4c4' });
       lx += U.width(ctx, t) + 20;
     }
     const S = g.dun.secrets;
-    U.text(ctx, 'Segredos ' + S.filter((s) => s.open).length + '/' + S.length, x + w - 12, y + h - 19, { align: 'right', color: '#ffe14a' });
+    U.ink(ctx, 'Segredos ' + S.filter((s) => s.open).length + '/' + S.length, x + w - 12, y + h - 19, { align: 'right', color: '#ffe14a' });
   }
 
   drawDead(ctx) {
@@ -551,9 +563,9 @@ DG.Screens = class {
     // em telas baixas (celular deitado) o resumo encolhe para caber título, resumo e botão
     const { w, h, x, y } = this.endLayout();
     U.text(ctx, victory ? 'Vitória!' : 'Fim de jogo', g.uiW / 2, y - 40, { align: 'center', size: 16, color: victory ? '#ffe14a' : '#ff5050' });
+    U.medals(ctx, g.uiW / 2, y - 33, victory ? 62 : 74, victory);
     U.text(ctx, victory ? 'Sir Aldren caiu e a ilha voltou a ser livre.' : 'A ilha ficou com mais um náufrago.', g.uiW / 2, y - 18, { align: 'center', color: '#e8dcc8' });
-    U.panel(ctx, x, y, w, h, 'header', victory ? 4 : 1);
-    U.text(ctx, 'Resumo da jornada', x + w / 2, y + 5, { align: 'center', color: victory ? '#fff4d8' : '#ffe14a' });
+    this.window(ctx, x, y, w, h, 'Resumo da jornada', false, !victory);
     if (!p) return;
     const s = { ...p.stats };
     for (const q of g.players.slice(1)) for (const k in s) if (k !== 'time') s[k] += q.stats[k] || 0; // soma da dupla
@@ -565,8 +577,8 @@ DG.Screens = class {
     ];
     const step = Math.min(16, (h - 30) / rows.length);
     rows.forEach((r, i) => {
-      U.text(ctx, r[0], x + 14, y + 24 + i * step, { color: '#e0d4c4' });
-      U.text(ctx, '' + r[1], x + w - 14, y + 24 + i * step, { align: 'right' });
+      U.ink(ctx, r[0], x + 14, y + 24 + i * step, { color: '#e0d4c4' });
+      U.ink(ctx, '' + r[1], x + w - 14, y + 24 + i * step, { align: 'right' });
     });
     if (victory && Math.random() < 0.3) g.fx.burst(g.cam.x + Math.random() * g.viewW, g.cam.y + Math.random() * g.viewH * 0.6, 8, ['#ffe14a', '#ff9f1c', '#7fd06a', '#3fbfff'], { speed: 80 });
     if (this.t >= 1) this.drawMenu(ctx);
@@ -578,7 +590,7 @@ DG.Screens = class {
     const w = Math.min(400, g.uiW - 8), h = Math.min(290, g.uiH - 8);
     const x = Math.round(g.uiW / 2 - w / 2), y = Math.round(g.uiH / 2 - h / 2);
     const ss = 26;
-    const bagX = x + w - 5 * (ss + 2) - 10, bagY = y + (h >= 280 ? 30 : 24);
+    const bagX = x + w - 5 * (ss + 2) - 10, bagY = y + (h >= 280 ? 30 : 27);
     const eq = {
       weapon: { x: x + 12, y: y + 30 },
       armor: { x: x + 12, y: y + 30 + ss + 4 },
@@ -595,7 +607,7 @@ DG.Screens = class {
 
   updateInventory() {
     const g = this.g, I = DG.Input, p = this.hero, inv = p.inv, L = this.invLayout();
-    if ((I.isPressed('inventory') || I.isPressed('back')) && this.t > 0.1) { g.state = 'playing'; I.endFrame(); return; }
+    if (((I.isPressed('inventory') || I.isPressed('back')) && this.t > 0.1) || this.closeClicked()) { g.state = 'playing'; I.endFrame(); return; }
     const s = this.invSel;
     if (s.area === 'bag') {
       if (I.isPressed('left')) {
@@ -690,33 +702,28 @@ DG.Screens = class {
   drawInventory(ctx) {
     const g = this.g, U = DG.UI, p = this.hero, inv = p.inv, L = this.invLayout();
     this.dim(ctx, 0.55);
-    U.panel(ctx, L.x, L.y, L.w, L.h, 'header', 1);
-    U.text(ctx, g.coop ? 'Inventário - Jogador ' + (p.index + 1) : 'Inventário', L.x + L.w / 2, L.y + 5, { align: 'center', color: g.coop ? DG.PLAYER_COLORS[p.index] : '#ffe14a' });
+    this.window(ctx, L.x, L.y, L.w, L.h, g.coop ? 'Inventário - Jogador ' + (p.index + 1) : 'Inventário', true);
     const ss = L.ss;
     const sel = this.invSel;
-    const drawItemSlot = (x, y, item, selected, emptyIcon) => {
-      U.slot(ctx, x, y, ss, item ? DG.RARITY[item.rarity].panel : 1, selected ? 'slotLight' : 'slot');
-      if (item) U.icon(ctx, DG.SLOT_ICON[item.slot], x + 5, y + 5, item.rarity === 4 ? 3 : 5, 2);
-      else if (emptyIcon !== undefined) {
-        ctx.globalAlpha = 0.3;
-        U.icon(ctx, emptyIcon, x + 5, y + 5, 7, 2);
+    const drawItemSlot = (x, y, item, selected, emptySlot) => {
+      U.slot(ctx, x, y, ss, { tint: item && item.rarity ? DG.RARITY[item.rarity].color : null, selected });
+      if (item) U.gear(ctx, item.slot, item.rarity, x + 5, y + 5);
+      else if (emptySlot) {
+        ctx.globalAlpha = 0.25;
+        U.gear(ctx, emptySlot, 0, x + 5, y + 5);
         ctx.globalAlpha = 1;
-      }
-      if (selected) {
-        ctx.strokeStyle = '#ffe14a';
-        ctx.strokeRect(x + 0.5, y + 0.5, ss - 1, ss - 1);
       }
     };
     // equipamentos + herói
-    U.text(ctx, 'Equipamento', L.x + 12, L.y + 20, { color: '#e0d4c4' });
+    U.ink(ctx, 'Equipamento', L.x + 12, L.y + 20, { color: '#e0d4c4' });
     for (const slot of DG.SLOTS) {
       const r = L.eq[slot];
-      drawItemSlot(r.x, r.y, inv.equip[slot], sel.area === 'equip' && sel.i === slot, DG.SLOT_ICON[slot]);
+      drawItemSlot(r.x, r.y, inv.equip[slot], sel.area === 'equip' && sel.i === slot, slot);
     }
     const img = DG.Assets.strip(p.cls.sprite, 'D', 'Idle');
     const f = Math.floor(this.t * 6) % 4;
-    DG.Gfx.shadow(ctx, L.x + 69, L.y + 30 + 46, 2, 0.5);
-    ctx.drawImage(img, f * 32, 0, 32, 32, L.x + 69 - 32, L.y + 34, 64, 64);
+    DG.Gfx.shadow(ctx, L.x + 69, L.y + 24 + 64, 2, 0.5);
+    ctx.drawImage(img, f * 32, 0, 32, 32, L.x + 69 - 32, L.y + 27, 64, 64);
     // detalhes do item: à direita, abaixo do cinto; em telas baixas (celular deitado) não cabem ali,
     // então ocupam a coluna da esquerda, no lugar dos atributos, enquanto houver item selecionado
     const detailSel = this.hover || sel;
@@ -727,9 +734,9 @@ DG.Screens = class {
     // atributos
     let sy = L.y + 98;
     const stat = (label, v, icon, set) => {
-      U.icon(ctx, icon, L.x + 12, sy, set);
-      U.text(ctx, label, L.x + 23, sy, { color: '#e0d4c4' });
-      U.text(ctx, v, L.x + 128, sy, { align: 'right' });
+      U.badge(ctx, icon, L.x + 12, sy, set);
+      U.ink(ctx, label, L.x + 25, sy, { color: '#e0d4c4' });
+      U.ink(ctx, v, L.x + 128, sy, { align: 'right' });
       sy += 11;
     };
     if (!(compact && item)) {
@@ -744,7 +751,7 @@ DG.Screens = class {
     stat('Ouro', DG.fmt(g.player.inv.gold), DG.ICON.gem, 3);
     }
     // mochila
-    U.text(ctx, 'Mochila ' + (DG.BAG_SIZE - inv.freeSlots()) + '/' + DG.BAG_SIZE, L.bagX, L.bagY - 10, { color: '#e0d4c4' });
+    U.ink(ctx, 'Mochila ' + (DG.BAG_SIZE - inv.freeSlots()) + '/' + DG.BAG_SIZE, L.bagX, L.bagY - 10, { color: '#e0d4c4' });
     for (let i = 0; i < DG.BAG_SIZE; i++) {
       const bx = L.bagX + (i % 5) * (ss + 2), by = L.bagY + Math.floor(i / 5) * (ss + 2);
       drawItemSlot(bx, by, inv.bag[i], sel.area === 'bag' && sel.i === i);
@@ -752,12 +759,12 @@ DG.Screens = class {
     // cinto
     this.beltRects = [];
     DG.CONSUMABLE_ORDER.forEach((id, i) => {
-      const c = DG.CONSUMABLES[id];
       const bx = L.bagX + i * 34, by = beltY;
-      U.slot(ctx, bx, by, 22, 7, 'slot');
-      const im = DG.Assets.obj(...c.sprite);
-      if (im) ctx.drawImage(im, Math.round(bx + 11 - im.width / 2), Math.round(by + 11 - im.height / 2));
-      U.text(ctx, 'x' + inv.belt[id], bx + 24, by + 7, { color: inv.belt[id] ? '#fff' : '#b4b0c2' });
+      U.slot(ctx, bx, by, 22);
+      ctx.globalAlpha = inv.belt[id] ? 1 : 0.4;
+      U.item(ctx, id, bx + 3, by + 3);
+      ctx.globalAlpha = 1;
+      U.ink(ctx, 'x' + inv.belt[id], bx + 24, by + 7, { color: inv.belt[id] ? '#ffffff' : '#b4b0c2' });
       this.beltRects.push({ x: bx, y: by, w: 22, h: 22, id });
     });
     // detalhes do item
@@ -768,27 +775,28 @@ DG.Screens = class {
       dw = L.bagX - 10 - dx;
       dh = btnY - 4 - dy;
     }
-    if (!compact || item) U.panel(ctx, dx, dy, dw, Math.max(30, dh), 'plain', 7);
+    if (!compact || item) U.panel(ctx, dx, dy, dw, Math.max(30, dh), 'paper');
     if (item) {
       const rar = DG.RARITY[item.rarity];
-      U.text(ctx, item.name, dx + 6, dy + 5, { color: rar.color });
-      U.text(ctx, rar.name + ' - ' + DG.SLOT_NAME[item.slot] + ' nv ' + item.lvl, dx + 6, dy + 16, { color: '#e0d4c4' });
+      U.ink(ctx, item.name, dx + 6, dy + 5, { color: rar.color });
+      U.ink(ctx, rar.name + ' - ' + DG.SLOT_NAME[item.slot] + ' nv ' + item.lvl, dx + 6, dy + 16, { color: '#e0d4c4' });
       const eq = inv.equip[item.slot];
       const lines = DG.Items.statLines(item);
-      lines.forEach((l, i) => U.text(ctx, l, dx + 6, dy + 28 + i * 10));
+      const many = lines.length > 4; // cinco atributos: linhas mais juntas para não encostar no rodapé
+      lines.forEach((l, i) => U.ink(ctx, l, dx + 6, dy + (many ? 26 : 28) + i * (many ? 9 : 10)));
       if (detailSel.area === 'bag') {
         const diff = DG.Items.score(item) - DG.Items.score(eq);
         // comparação e valor na última linha do painel, para não cobrir os atributos
         const ly = dy + Math.max(30, dh) - 13;
-        if (!eq) U.text(ctx, 'Slot vazio', dx + 6, ly, { color: '#7dff7d' });
-        else if (Math.abs(diff) < 0.5) U.text(ctx, 'Equivalente', dx + 6, ly, { color: '#e0d4c4' });
+        if (!eq) U.ink(ctx, 'Slot vazio', dx + 6, ly, { color: '#7dff7d' });
+        else if (Math.abs(diff) < 0.5) U.ink(ctx, 'Equivalente', dx + 6, ly, { color: '#e0d4c4' });
         else {
-          U.icon(ctx, diff >= 0 ? DG.ICON.up : DG.ICON.down, dx + 6, ly, diff >= 0 ? 4 : 1);
-          U.text(ctx, diff > 0 ? 'Melhor' : 'Pior', dx + 17, ly, { color: diff > 0 ? '#7dff7d' : '#ff6b6b' });
+          U.badge(ctx, diff >= 0 ? DG.ICON.up : DG.ICON.down, dx + 6, ly, diff >= 0 ? 4 : 1);
+          U.ink(ctx, diff > 0 ? 'Melhor' : 'Pior', dx + 19, ly, { color: diff > 0 ? '#7dff7d' : '#ff6b6b' });
         }
-        U.text(ctx, 'Valor: ' + Math.round(DG.Items.value(item) * 0.5), dx + dw - 6, ly, { align: 'right', color: '#ffd23f' });
-      } else U.text(ctx, 'Equipado', dx + 6, dy + Math.max(30, dh) - 13, { color: '#ffe14a' });
-    } else if (!compact) U.text(ctx, 'Selecione um item', dx + 6, dy + 5, { color: '#b4b0c2' });
+        U.ink(ctx, 'Valor: ' + Math.round(DG.Items.value(item) * 0.5), dx + dw - 6, ly, { align: 'right', color: '#ffd23f' });
+      } else U.ink(ctx, 'Equipado', dx + 6, dy + Math.max(30, dh) - 13, { color: '#ffe14a' });
+    } else if (!compact) U.ink(ctx, 'Selecione um item', dx + 6, dy + 5, { color: '#b4b0c2' });
     // botões
     const by = L.y + L.h - 26;
     const curItem = this.invItemAt(sel);
@@ -805,11 +813,11 @@ DG.Screens = class {
     for (const b of this.invButtons) {
       const disabled = (b.id === 'equip' && !curItem) || ((b.id === 'salvage' || b.id === 'give') && (sel.area !== 'bag' || !curItem));
       ctx.globalAlpha = disabled ? 0.4 : 1;
-      U.button(ctx, b.x, b.y, b.w, b.h, b.label, { hover: U.inRect(m.x, m.y, b.x, b.y, b.w, b.h), color: b.id === 'salvage' ? 'red' : b.id === 'equip' ? 'green' : 'slate' });
+      U.button(ctx, b.x, b.y, b.w, b.h, b.label, { hover: U.inRect(m.x, m.y, b.x, b.y, b.w, b.h), color: b.id === 'equip' ? 'green' : 'brown' });
       ctx.globalAlpha = 1;
     }
     // dica abaixo do painel, só se couber na tela
-    if (g.coop && this.t < (this.noteT || 0)) U.text(ctx, this.noteText, L.x + 12, by - 14, { color: '#ffe14a' });
+    if (g.coop && this.t < (this.noteT || 0)) U.ink(ctx, this.noteText, L.x + 12, by - 14, { color: '#ffe14a' });
     if (L.y + L.h + 12 <= g.uiH) U.text(ctx, g.coop ? 'Enter: equipar   X: desmanchar   G: dar ao parceiro' : DG.Input.touchMode ? 'Toque em um item e use os botões abaixo' : 'Enter/clique duplo: equipar  X: desmanchar', L.x + L.w / 2, L.y + L.h + 2, { align: 'center', color: '#b4b0c2' });
   }
 };

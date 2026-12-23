@@ -21,36 +21,34 @@ DG.HUD = {
 
     // ---------- status (canto superior esquerdo) ----------
     if (!g.coop) {
-    const px = 4, py = 4, pw = 156, ph = 62;
-    U.panel(ctx, px, py, pw, ph, 'header', 1);
-    U.text(ctx, p.cls.name, px + 8, py + 5, { color: p.cls.color });
-    U.text(ctx, 'Nv ' + p.level, px + pw - 8, py + 5, { align: 'right', color: '#ffe14a' });
-    U.icon(ctx, DG.ICON.heart, px + 7, py + 21, 4);
-    U.bar(ctx, px + 18, py + 17, pw - 26, p.hp / p.maxHp, 'red', 16);
-    U.text(ctx, `${Math.ceil(p.hp)}/${p.maxHp}`, px + 18 + (pw - 26) / 2, py + 21, { align: 'center', size: 8 });
-    U.icon(ctx, DG.ICON.bolt, px + 7, py + 37, 6);
-    U.bar(ctx, px + 18, py + 33, pw - 26, p.mp / p.maxMp, 'blue', 16);
-    U.text(ctx, `${Math.floor(p.mp)}/${p.maxMp}`, px + 18 + (pw - 26) / 2, py + 37, { align: 'center', size: 8 });
-    U.bar(ctx, px + 18, py + 50, pw - 26, p.xp / DG.xpForLevel(p.level), 'green', 8);
-    U.icon(ctx, DG.ICON.star, px + 7, py + 50, 3);
+    const px = 18, py = 4, pw = 148, ph = 58, bx = px + 20, bw = pw - 27;
+    U.panel(ctx, px, py, pw, ph, 'wood');
+    U.portrait(ctx, 3, py + 14, p.cls.sprite, Math.floor(g.realTime * 6) % DG.Assets.frames(p.cls.sprite, 'Idle'), !p.alive);
+    U.carve(ctx, p.cls.name, bx, py + 6, { color: p.cls.color });
+    U.carve(ctx, 'Nv ' + p.level, px + pw - 7, py + 6, { align: 'right', color: '#ffe14a' });
+    U.bar(ctx, bx, py + 17, bw, p.hp / p.maxHp, 'red', 14);
+    U.text(ctx, `${Math.ceil(p.hp)}/${p.maxHp}`, bx + bw / 2, py + 20, { align: 'center', outline: true });
+    U.bar(ctx, bx, py + 32, bw, p.mp / p.maxMp, 'blue', 14);
+    U.text(ctx, `${Math.floor(p.mp)}/${p.maxMp}`, bx + bw / 2, py + 35, { align: 'center', outline: true });
+    U.bar(ctx, bx, py + 47, bw, p.xp / DG.xpForLevel(p.level), 'green', 6);
     if (p.regenT > 0) U.icon(ctx, DG.ICON.plus, px + pw + 4, py + 4, 4);
     }
 
     // ---------- minimapa + andar (canto superior direito) ----------
     const mw = 104, mh = 78, mx = W - mw - 4, my = 4;
-    U.panel(ctx, mx, my, mw, mh, 'framed', 1);
-    this.drawMinimap(ctx, g, mx + 6, my + 6, mw - 12, mh - 12, 2);
+    U.panel(ctx, mx, my, mw, mh, 'wood');
+    this.drawMinimap(ctx, g, mx + 5, my + 5, mw - 10, mh - 10, 2);
     const iy = my + mh + 2;
-    U.panel(ctx, mx, iy, mw, 44, 'plain', 7);
-    U.text(ctx, 'Região ' + g.floor + '/' + DG.FINAL_FLOOR, mx + mw / 2, iy + 5, { align: 'center', color: '#ffe14a' });
-    U.icon(ctx, DG.ICON.gem, mx + 7, iy + 18, 3);
-    U.text(ctx, DG.fmt(p.inv.gold), mx + 18, iy + 18, { color: '#ffe9a0' });
+    U.panel(ctx, mx, iy, mw, 44, 'wood');
+    U.carve(ctx, 'Região ' + g.floor + '/' + DG.FINAL_FLOOR, mx + mw / 2, iy + 5, { align: 'center', color: '#ffe14a' });
+    U.item(ctx, 'coin', mx + 3, iy + 14);
+    U.carve(ctx, DG.fmt(p.inv.gold), mx + 19, iy + 18, { color: '#ffe9a0' });
     ctx.globalAlpha = p.inv.keys ? 1 : 0.5;
     U.icon(ctx, DG.ICON.key, mx + 62, iy + 18, 3);
     ctx.globalAlpha = 1;
-    U.text(ctx, 'x' + p.inv.keys, mx + 73, iy + 18, { color: p.inv.keys ? '#ffe14a' : '#b4b0c2' });
+    U.carve(ctx, 'x' + p.inv.keys, mx + 73, iy + 18, { color: p.inv.keys ? '#ffe14a' : '#b4b0c2' });
     for (let i = 0; i < 3; i++) U.icon(ctx, DG.ICON.heart, mx + 7 + i * 11, iy + 31, i < p.lives ? 1 : 7);
-    U.text(ctx, 'Vidas', mx + 44, iy + 31, { color: '#e0d4c4' });
+    U.carve(ctx, 'Vidas', mx + 44, iy + 31, { color: '#e0d4c4' });
 
     // ---------- barra de ações (inferior central) ----------
     let bar;
@@ -62,7 +60,7 @@ DG.HUD = {
       { icon: p.cls.skills[1].icon, key: 'L', cd: p.cd.s1 / p.cls.skills[1].cd, set: 6, mana: p.cls.skills[1].mana },
       { icon: DG.ICON.boot, key: 'Esp', cd: p.cd.dash / 0.75, set: 5 },
       null,
-      ...DG.CONSUMABLE_ORDER.map((id, i) => ({ icon: DG.CONSUMABLES[id].icon, key: '' + (i + 1), count: p.inv.belt[id], cons: id, set: id === 'hp' ? 1 : id === 'mp' ? 6 : id === 'elixir' ? 4 : 3 })),
+      ...DG.CONSUMABLE_ORDER.map((id, i) => ({ key: '' + (i + 1), count: p.inv.belt[id], cons: id })),
     ];
     if (DG.Input.touchMode) slots.splice(0, 5);
     const ss = 24, gap = 3;
@@ -70,7 +68,7 @@ DG.HUD = {
     let sx = Math.round(W / 2 - totalW / 2);
     const sy = H - ss - 14;
     bar = { x: sx - 6, y: sy - 6, w: totalW + 12, h: ss + 18 };
-    U.panel(ctx, bar.x, bar.y, bar.w, bar.h, 'plain', 1);
+    U.panel(ctx, bar.x, bar.y, bar.w, bar.h, 'wood');
     g.hudRects.push(bar);
     const m = g.mouseUI();
     hoverTip = null;
@@ -78,16 +76,17 @@ DG.HUD = {
       if (!s) { sx += 8; continue; }
       const noMana = s.mana && p.mp < s.mana;
       const empty = s.count === 0;
-      U.slot(ctx, sx, sy, ss, noMana ? 3 : 1, 'slotDark');
+      U.slot(ctx, sx, sy, ss);
       ctx.globalAlpha = empty ? 0.35 : 1;
-      U.icon(ctx, s.icon, sx + 4, sy + 4, noMana ? 7 : s.set, 2);
+      if (s.cons) U.item(ctx, s.cons, sx + 4, sy + 4);
+      else U.icon(ctx, s.icon, sx + 4, sy + 4, noMana ? 7 : s.set, 2);
       ctx.globalAlpha = 1;
       if (s.cd > 0) {
-        ctx.fillStyle = 'rgba(8,6,16,0.7)';
-        const hh = Math.round((ss - 4) * DG.clamp(s.cd, 0, 1));
-        ctx.fillRect(sx + 2, sy + 2 + (ss - 4 - hh), ss - 4, hh);
+        ctx.fillStyle = 'rgba(40,20,14,0.72)';
+        const hh = Math.round((ss - 2) * DG.clamp(s.cd, 0, 1));
+        ctx.fillRect(sx + 1, sy + 1 + (ss - 2 - hh), ss - 2, hh);
       }
-      U.text(ctx, s.key, sx + 1, sy + ss + 1, { size: 8, color: '#e0d4c4' });
+      U.carve(ctx, s.key, sx + ss / 2, sy + ss + 1, { align: 'center' });
       if (s.count !== undefined) U.text(ctx, '' + s.count, sx + ss - 2, sy + ss - 9, { align: 'right', outline: true, color: empty ? '#b4b0c2' : '#ffffff' });
       if (s.mana) U.text(ctx, '' + s.mana, sx + ss - 2, sy + 1, { align: 'right', outline: true, color: '#7fc8ff' });
       if (g.state === 'playing' && U.inRect(m.x, m.y, sx, sy, ss, ss)) {
@@ -103,20 +102,20 @@ DG.HUD = {
       const b = g.boss;
       // a dois, os cantos de baixo são dos jogadores: a barra do chefe fica no alto
       const bw = Math.min(300, g.coop ? W - 236 : W - 40), bx = Math.round(W / 2 - bw / 2), by = g.coop ? 10 : bar.y - 34;
-      U.panel(ctx, bx - 6, by - 4, bw + 12, 32, 'strip', 2 + 1);
-      U.text(ctx, b.name, W / 2, by, { align: 'center', color: '#ffd0d0' });
-      U.bar(ctx, bx, by + 11, bw, b.hp / b.maxHp, 'red', 16, 1);
-      U.text(ctx, 'Fase ' + b.phase, bx + bw - 4, by, { align: 'right', color: '#ff8080' });
+      U.panel(ctx, bx - 6, by - 4, bw + 12, 32, 'wood');
+      U.carve(ctx, b.name, W / 2, by, { align: 'center', color: '#ffd0d0' });
+      U.bar(ctx, bx, by + 11, bw, b.hp / b.maxHp, 'red', 12, 10);
+      U.carve(ctx, 'Fase ' + b.phase, bx + bw - 4, by, { align: 'right', color: '#ff8080' });
       U.icon(ctx, DG.ICON.skull, bx + 2, by, 1);
     } else if (g.target && g.targetT > 0) {
       // ---------- alvo atual ----------
       const e = g.target;
       const tw = 150, tx = Math.round(W / 2 - tw / 2), ty = 6;
       ctx.globalAlpha = Math.min(1, g.targetT * 2);
-      U.panel(ctx, tx, ty, tw, 30, 'plain', e.elite ? 4 : 1);
-      U.text(ctx, e.name, tx + 6, ty + 5, { color: e.elite ? '#ffb070' : '#f2ead8' });
-      U.text(ctx, 'Nv ' + e.level, tx + tw - 6, ty + 5, { align: 'right', color: '#e0d4c4' });
-      U.bar(ctx, tx + 6, ty + 15, tw - 12, Math.max(0, e.hp) / e.maxHp, 'red', 8);
+      U.panel(ctx, tx, ty, tw, 30, 'wood');
+      U.carve(ctx, e.name, tx + 6, ty + 5, { color: e.elite ? '#ffb070' : '#f2ead8' });
+      U.carve(ctx, 'Nv ' + e.level, tx + tw - 6, ty + 5, { align: 'right', color: '#e0d4c4' });
+      U.bar(ctx, tx + 6, ty + 16, tw - 12, Math.max(0, e.hp) / e.maxHp, 'red', 8);
       ctx.globalAlpha = 1;
     }
 
@@ -141,8 +140,8 @@ DG.HUD = {
       const s = g.worldToUI(o.x, o.y - 30);
       const label = (DG.Input.touchMode ? '' : keys.map((k) => '[' + k + '] ').join('')) + o.prompt;
       const w = U.width(ctx, label) + 12;
-      U.panel(ctx, s.x - w / 2, s.y - 8, w, 18, 'strip', 1);
-      U.text(ctx, label, s.x, s.y - 4, { align: 'center', color: '#ffe14a' });
+      U.panel(ctx, s.x - w / 2, s.y - 8, w, 18, 'wood');
+      U.carve(ctx, label, s.x, s.y - 4, { align: 'center', color: '#ffe14a' });
     }
 
     // ---------- faixa de título (andar / chefe) ----------
@@ -165,16 +164,16 @@ DG.HUD = {
     for (const p of g.players) {
       const s = g.worldToUI(p.x, p.y - 27);
       if (p.alive) {
-        U.text(ctx, 'J' + (p.index + 1), s.x, s.y - 6, { align: 'center', color: DG.PLAYER_COLORS[p.index] });
-        if (g.time - (p.tetherHint ?? -9) < 0.6) U.text(ctx, 'Fiquem juntos!', s.x, s.y - 17, { align: 'center', color: '#ffe14a' });
+        U.text(ctx, 'J' + (p.index + 1), s.x, s.y - 6, { align: 'center', color: DG.PLAYER_COLORS[p.index], outline: true });
+        if (g.time - (p.tetherHint ?? -9) < 0.6) U.text(ctx, 'Fiquem juntos!', s.x, s.y - 17, { align: 'center', color: '#ffe14a', outline: true });
         continue;
       }
       const helper = p.reviver && p.reviver.alive ? p.reviver : null;
       const label = helper ? 'Segure [' + helper.ctl.label('interact') + '] para levantar' : 'J' + (p.index + 1) + ' caiu!';
       const w = U.width(ctx, label) + 12;
       const y = s.y - 24; // acima das cabeças
-      U.panel(ctx, s.x - w / 2, y, w, 18, 'strip', 1);
-      U.text(ctx, label, s.x, y + 4, { align: 'center', color: helper ? '#ffe14a' : '#ff9a9a' });
+      U.panel(ctx, s.x - w / 2, y, w, 18, 'wood');
+      U.carve(ctx, label, s.x, y + 4, { align: 'center', color: helper ? '#ffe14a' : '#ff9a9a' });
       if (p.reviveT > 0) U.bar(ctx, s.x - 30, y - 10, 60, p.reviveT / DG.COOP.reviveTime, 'green', 8);
     }
   },
@@ -188,42 +187,40 @@ DG.HUD = {
       const r = { x, y, w, h };
       g.hudRects.push(r);
       ctx.globalAlpha = p.alive ? 1 : 0.6;
-      U.panel(ctx, x, y, w, h, 'plain', 1);
-      U.text(ctx, 'J' + (p.index + 1), x + 7, y + 6, { color: col });
-      U.text(ctx, p.alive ? p.cls.name : 'Caído', x + 22, y + 6, { color: p.alive ? p.cls.color : '#ff6b6b' });
-      U.text(ctx, 'Nv ' + p.level, x + w - 7, y + 6, { align: 'right', color: '#ffe14a' });
+      U.panel(ctx, x, y, w, h, 'wood');
+      U.carve(ctx, 'J' + (p.index + 1), x + 7, y + 6, { color: col });
+      U.carve(ctx, p.alive ? p.cls.name : 'Caído', x + 22, y + 6, { color: p.alive ? p.cls.color : '#ff6b6b' });
+      U.carve(ctx, 'Nv ' + p.level, x + w - 7, y + 6, { align: 'right', color: '#ffe14a' });
       const bw = (w - 18) / 2;
       U.bar(ctx, x + 7, y + 16, bw, p.hp / p.maxHp, 'red', 14);
-      U.text(ctx, Math.ceil(p.hp) + '/' + p.maxHp, x + 7 + bw / 2, y + 19, { align: 'center' });
+      U.text(ctx, Math.ceil(p.hp) + '/' + p.maxHp, x + 7 + bw / 2, y + 19, { align: 'center', outline: true });
       U.bar(ctx, x + 11 + bw, y + 16, bw, p.mp / p.maxMp, 'blue', 14);
-      U.text(ctx, Math.floor(p.mp) + '/' + p.maxMp, x + 11 + bw * 1.5, y + 19, { align: 'center' });
-      ctx.fillStyle = '#1a1424';
-      ctx.fillRect(x + 7, y + 32, w - 14, 3);
-      ctx.fillStyle = '#7fd06a';
-      ctx.fillRect(x + 7, y + 32, Math.round((w - 14) * DG.clamp(p.xp / DG.xpForLevel(p.level), 0, 1)), 3);
+      U.text(ctx, Math.floor(p.mp) + '/' + p.maxMp, x + 11 + bw * 1.5, y + 19, { align: 'center', outline: true });
+      U.bar(ctx, x + 7, y + 31, w - 14, p.xp / DG.xpForLevel(p.level), 'green', 5);
       const a = p.cls.attack, sk = p.cls.skills;
       const slots = [
         { icon: a.type === 'melee' ? DG.ICON.sword : a.type === 'arrow' ? DG.ICON.up : DG.ICON.spark, key: 'attack', cd: p.cd.attack / a.cd, set: 2 },
         { icon: sk[0].icon, key: 'skill1', cd: p.cd.s0 / sk[0].cd, set: 6, mana: sk[0].mana },
         { icon: sk[1].icon, key: 'skill2', cd: p.cd.s1 / sk[1].cd, set: 6, mana: sk[1].mana },
         { icon: DG.ICON.boot, key: 'dash', cd: p.cd.dash / 0.75, set: 5 },
-        ...DG.CONSUMABLE_ORDER.map((id, i) => ({ icon: DG.CONSUMABLES[id].icon, key: 'pot' + (i + 1), count: p.inv.belt[id], cons: id, set: [1, 6, 4, 3][i] })),
+        ...DG.CONSUMABLE_ORDER.map((id, i) => ({ key: 'pot' + (i + 1), count: p.inv.belt[id], cons: id })),
       ];
       let sx = x + 6;
       const sy = y + 38;
       slots.forEach((s, i) => {
         if (i === 4) sx += 6;
         const off = (s.mana && p.mp < s.mana) || s.count === 0;
-        U.slot(ctx, sx, sy, ss, s.mana && off ? 3 : 1, 'slotDark');
+        U.slot(ctx, sx, sy, ss);
         ctx.globalAlpha = s.count === 0 || !p.alive ? 0.35 : 1;
-        U.icon(ctx, s.icon, sx + 2, sy + 2, s.mana && off ? 7 : s.set, 2);
+        if (s.cons) U.item(ctx, s.cons, sx + 2, sy + 2);
+        else U.icon(ctx, s.icon, sx + 2, sy + 2, s.mana && off ? 7 : s.set, 2);
         ctx.globalAlpha = 1;
         if (s.cd > 0) {
-          ctx.fillStyle = 'rgba(8,6,16,0.7)';
-          const hh = Math.round((ss - 4) * DG.clamp(s.cd, 0, 1));
-          ctx.fillRect(sx + 2, sy + 2 + (ss - 4 - hh), ss - 4, hh);
+          ctx.fillStyle = 'rgba(40,20,14,0.72)';
+          const hh = Math.round((ss - 2) * DG.clamp(s.cd, 0, 1));
+          ctx.fillRect(sx + 1, sy + 1 + (ss - 2 - hh), ss - 2, hh);
         }
-        U.text(ctx, C.label(s.key), sx + ss / 2, sy + ss + 2, { align: 'center', color: '#e0d4c4' });
+        U.carve(ctx, C.label(s.key), sx + ss / 2, sy + ss + 2, { align: 'center' });
         if (s.count !== undefined) U.text(ctx, '' + s.count, sx + ss - 1, sy + ss - 8, { align: 'right', outline: true, color: s.count ? '#ffffff' : '#b4b0c2' });
         if (s.cons && g.state === 'playing' && p.alive && I.mouse.clicked && U.inRect(m.x, m.y, sx, sy, ss, ss)) p.useConsumable(g, s.cons);
         sx += ss + gap;
@@ -254,9 +251,9 @@ DG.HUD = {
     const lines = U.wrap(ctx, desc, w - 12);
     const hh = 18 + lines.length * 10;
     const x = DG.clamp(h.x - w / 2 + 12, 2, g.uiW - w - 2), y = h.y - hh - 12;
-    U.panel(ctx, x, y, w, hh, 'plain', 1);
-    U.text(ctx, title, x + 6, y + 5, { color: '#ffe14a' });
-    lines.forEach((l, i) => U.text(ctx, l, x + 6, y + 16 + i * 10, { color: '#e8dcc8' }));
+    U.panel(ctx, x, y, w, hh, 'paper');
+    U.ink(ctx, title, x + 6, y + 5, { color: '#ffe14a' });
+    lines.forEach((l, i) => U.ink(ctx, l, x + 6, y + 16 + i * 10, { color: '#e8dcc8' }));
   },
 
   /** Minimapa: 1 pixel por tile num canvas auxiliar, ampliado e centralizado no jogador. */

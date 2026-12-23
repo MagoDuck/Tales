@@ -44,15 +44,17 @@ Depois abra http://localhost:8081/game/ no navegador.
 - `game/js/world/layouts.js`: planta das regiões (salas, corredores, segredos)
 - `game/js/world/populate.js`: o que vai em cada sala e quem vive em cada terreno (`HABITAT`)
 - `game/js/entities/`: heróis (`classes.js`), inimigos (`enemies.js`), chefes (`bosses.js`)
+- `game/js/ui/widgets.js`: janelas, botões, espaços de item e barras
 - `game/js/core/assets.js`: caminhos e recortes das imagens
 - `game/tools/make_biomes.js`: gera a arte do deserto e da neve (`game/assets/biomas` e parte de `game/assets/chars`)
 - `game/tools/test_generator.js`: confere os mapas (`node game/tools/test_generator.js`)
-- `game/assets/`: imagens usadas pelo jogo (`ilha`, `fortaleza`, `biomas`, `chars` e `ecos`)
+- `game/assets/`: imagens usadas pelo jogo (`ilha`, `fortaleza`, `biomas`, `chars`, `gui` e `ecos`)
 
 ## Créditos
 
 - Artes da ilha e da fortaleza: pacotes gratuitos da [CraftPix](https://craftpix.net), licença em https://craftpix.net/file-licenses/
-- Interiores, rato e interface: pacote usado em *Ecos da Masmorra* (licença em `game/assets/ecos/license.txt`)
+- Janelas, botões e ícones coloridos (`game/assets/gui`): pacote gratuito de interface da CraftPix, mesma licença; o frasco verde é o vermelho com outra cor
+- Interiores, rato e ícones pequenos: pacote usado em *Ecos da Masmorra* (licença em `game/assets/ecos/license.txt`)
 - Os cenários do deserto e da neve são os da ilha e da fortaleza com outras cores; cactos, palmeiras, ruínas, cristais, escorpiões,
   serpente e espírito da nevasca foram desenhados para este jogo; os outros monstros novos são versões recoloridas
 - A alquimista e o mercador são versões recoloridas de personagens do pacote da ilha (`game/assets/chars/`)
