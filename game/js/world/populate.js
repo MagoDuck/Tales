@@ -138,6 +138,9 @@ DG.Populate = {
     const prop = (spr, x, y, opts = {}) => {
       take(x, y);
       const p = px(x, y);
+      // um tronco comprido encostado na beirada vai um pouco para dentro, para não ficar metade sobre a água ou o penhasco
+      const dry = (a) => dun.grid[key(a, y)] === 1 && !dun.water[key(a - 1, y)] && !dun.water[key(a + 1, y)];
+      if (opts.flat && DG.SPR[spr][3] > 20) p.x += (dry(x - 1) ? 0 : 8) - (dry(x + 1) ? 0 : 8);
       return add({ kind: 'prop', spr, x: p.x + (opts.dx || 0), y: p.y + (opts.dy || 0), solid: opts.solid !== false, flat: !!opts.flat });
     };
     const fire = (x, y, roast = false) => {

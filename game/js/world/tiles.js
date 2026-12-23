@@ -111,13 +111,16 @@ DG.Tiles = {
     const inRoom = new Uint8Array(n);
     for (const r of dun.rooms) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) inRoom[y * W + x] = 1;
 
-    // trilhas: de cada passagem até o meio da clareira
+    // trilhas: de cada passagem até o meio da clareira (as secretas não têm: a trilha mudaria inteira ao abrir uma)
+    const secretPath = new Set();
+    for (const s of dun.secrets) for (const c of [...s.cells, ...s.path]) secretPath.add(c[1] * W + c[0]);
+    const gate = (x, y) => floor(x, y) && !secretPath.has(y * W + x);
     const trail = new Uint8Array(n);
     for (const r of dun.rooms) {
       if (r.zone !== Z.wood) continue;
       const gates = [];
-      for (let x = r.x; x < r.x + r.w; x++) for (const y of [r.y - 1, r.y + r.h]) if (floor(x, y)) gates.push([x, y]);
-      for (let y = r.y; y < r.y + r.h; y++) for (const x of [r.x - 1, r.x + r.w]) if (floor(x, y)) gates.push([x, y]);
+      for (let x = r.x; x < r.x + r.w; x++) for (const y of [r.y - 1, r.y + r.h]) if (gate(x, y)) gates.push([x, y]);
+      for (let y = r.y; y < r.y + r.h; y++) for (const x of [r.x - 1, r.x + r.w]) if (gate(x, y)) gates.push([x, y]);
       for (const [gx, gy] of gates) {
         const len = Math.ceil(DG.dist(gx, gy, r.cx, r.cy));
         for (let k = 0; k <= len; k++) {
@@ -147,11 +150,18 @@ DG.Tiles = {
         if (z < 2 || water[i]) continue;
         const N = wet(x, y - 1), S = wet(x, y + 1), L = wet(x - 1, y), R = wet(x + 1, y);
         const v = (k) => ((x * 7 + y * 3) & 1 ? k + '2' : k);
-        const parts = [];
-        if (N && L) parts.push('NW'); else if (N && R) parts.push('NE'); else if (S && L) parts.push('SW'); else if (S && R) parts.push('SE');
-        else if (N && S) parts.push(v('N'), v('S')); else if (L && R) parts.push(v('W'), v('E'));
-        else if (N) parts.push(v('N')); else if (S) parts.push(v('S')); else if (L) parts.push(v('W')); else if (R) parts.push(v('E'));
-        else if (wet(x - 1, y - 1)) parts.push('nw'); else if (wet(x + 1, y - 1)) parts.push('ne'); else if (wet(x - 1, y + 1)) parts.push('sw'); else if (wet(x + 1, y + 1)) parts.push('se');
+        // pedaços de praia da célula: [peça, x, y, largura, altura, deslocamento do recorte na folha]
+        const parts = [], add = (k, a = 0, b = 0, w = 16, h = 16, ox = 0, oy = 0) => parts.push([k, a, b, w, h, ox, oy]);
+        if (N && S && L && R) { add('NW', 0, 0, 8, 8); add('NE', 8, 0, 8, 8); add('SW', 0, 8, 8, 8); add('SE', 8, 8, 8, 8); }
+        else if (L && R && (N || S)) { add(N ? 'NW' : 'SW', 0, 0, 8, 16, 3); add(N ? 'NE' : 'SE', 8, 0, 8, 16, -3); } // pontas: metade de cada canto
+        else if (N && S && (L || R)) { add(L ? 'NW' : 'NE', 0, 0, 16, 8, 0, 3); add(L ? 'SW' : 'SE', 0, 8, 16, 8, 0, -3); }
+        else if (N && S) { add(v('N'), 0, 0, 16, 8); add(v('S'), 0, 8, 16, 8); }
+        else if (L && R) { add(v('W'), 0, 0, 8, 16); add(v('E'), 8, 0, 8, 16); }
+        else if (N || S) add(L ? (N ? 'NW' : 'SW') : R ? (N ? 'NE' : 'SE') : v(N ? 'N' : 'S'));
+        else if (L || R) add(v(L ? 'W' : 'E'));
+        // cantos em que a água só encosta na diagonal; o primeiro ocupa a célula toda, os outros só o seu canto
+        for (const [dx, dy, k, a, b] of [[-1, -1, 'nw', 0, 0], [1, -1, 'ne', 6, 0], [-1, 1, 'sw', 0, 6], [1, 1, 'se', 6, 6]])
+          if (wet(x + dx, y + dy) && !(dx < 0 ? L : R) && !(dy < 0 ? N : S)) parts.length ? add(k, a, b, 10, 10) : add(k);
         if (parts.length) { shore.set(i, parts); continue; }
         const f = floor(x, y);
         if (!f && (z === Z.cliff || z === Z.keep)) { plateau[i] = 1; continue; }
@@ -170,6 +180,9 @@ DG.Tiles = {
     const pick = (arr, h) => arr[Math.min(arr.length - 1, Math.floor(h * arr.length))];
     const big = F.big, low = F.low || ['bushM', 'bushL', 'bushM', 'fSmall'], tiny = F.tiny || ['bushS', 'sprout', 'bushS', 'pineSmall'];
     const secret = (i) => (dun.hidden[i] ? undefined : dun.secretCellIndex.get(i));
+    // ao pé dos fundos de uma construção a mata é baixa: copas altas cobririam a parede e o piso, como se faltasse um pedaço
+    const wallAbove = (x, y) => { for (let k = 1; k <= 4; k++) { const j = at(x, y - k); if (j >= 0 && zone[j] < 2) return k; } return 0; };
+    const fit = (k, ...lists) => { for (const l of lists) { const f = l.filter((s) => DG.SPR[s][4] <= k * 16 + 4); if (f.length) return f; } return [hide]; };
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = y * W + x, z = zone[i];
@@ -181,10 +194,17 @@ DG.Tiles = {
         }
         const up = floor(x, y - 1) || floor(x, y - 2); // na beira de baixo de uma clareira: só mata baixa, para não tapar o herói
         if (z === Z.beach || shore.has(i)) {
-          if (h < 0.5) put(pick(F.shoreRock || ['rock1', 'rock4', 'rock5', 'rock6', 'boulder', 'rock3'], h * 2), cx, by, { d: far[i] });
-          else put(pick(F.shore || ['bushS', 'sprout', 'pineSmall'], (h - 0.5) * 2), cx, by, { d: far[i] });
+          const sides = shore.get(i);
+          if (sides && (far[i] > 2 || (sides.length > 1 && sides[1][0] < 'a'))) continue; // praia vazia ao longe e nas pontas estreitas
+          // afastado da água, para não ficar com o pé dentro das ondas
+          const X = cx + (wet(x - 1, y) ? 4 : 0) - (wet(x + 1, y) ? 4 : 0), Y = by - (wet(x, y + 1) ? 6 : 0);
+          if (h < 0.5) put(pick(F.shoreRock || ['rock1', 'rock4', 'rock5', 'rock6', 'boulder', 'rock3'], h * 2), X, Y, { d: far[i] });
+          else put(pick(F.shore || ['bushS', 'sprout', 'pineSmall'], (h - 0.5) * 2), X, Y, { d: far[i] });
         } else if (z === Z.wood) {
-          if (up) {
+          const k = wallAbove(x, y);
+          if (k) {
+            if (k === 1 || (x + y) & 1) put(pick(k === 1 ? fit(1, tiny) : fit(k, big, low, tiny), h), cx, by, { d: far[i] });
+          } else if (up) {
             if ((x + y) & 1) put(pick(low, h), cx + (h - 0.5) * 4, by, { d: far[i] });
             else put(pick(tiny, h), cx, by + 1, { d: far[i] });
           } else if ((x + y) & 1) put(pick(big, h), cx + (H2(x, y, 13) - 0.5) * 6, by + (H2(x, y, 14) - 0.5) * 4, { d: far[i] });
@@ -213,18 +233,18 @@ DG.Tiles = {
     for (const t of things) {
       const [, , , w, h] = DG.SPR[t.spr], l = t.x - w / 2 - 2, r = t.x + w / 2 + 2, top = t.y - h;
       let on = false;
-      if (t.d <= 4) {
+      for (let y = Math.max(0, Math.floor(top / 16)); y <= (t.y - 1) >> 4 && !on; y++) for (let x = Math.max(0, Math.floor(l / 16)); x <= Math.min(W - 1, Math.floor(r / 16)) && !on; x++) on = water[y * W + x] === 1 || shore.has(y * W + x); // as ondas são desenhadas por cima do mapa
+      if (t.d <= 4 && !on) {
         const c1 = Math.floor(r / 16), r1 = Math.floor((t.y + 26) / 16); // alguém de pé na célula ocupa até uns 26 px acima
         for (let y = Math.floor(top / 16); y <= r1 && !on; y++) for (let x = Math.floor(l / 16); x <= c1 && !on; x++) on = floor(x, y) || !!secret(y * W + x);
-        for (let k = Math.max(0, (top / 16) | 0); k <= (t.y / 16 | 0) && !on; k++) on = (rows[k] || []).some((u) => u.x + u.w > l + 3 && u.x - u.w < r - 3 && u.y > top + 3);
       }
+      for (let k = Math.max(0, (top / 16) | 0); k <= (t.y / 16 | 0) && !on; k++) on = (rows[k] || []).some((u) => u.x + u.w > l + 2 && u.x - u.w < r - 2 && u.y > top);
       if (!on) continue;
       live.add(t);
       (rows[(t.y / 16) | 0] = rows[(t.y / 16) | 0] || []).push({ x: t.x, y: t.y, w: w / 2 });
     }
     dun.scenery = things.filter((t) => live.has(t));
-    // (o que é gravado na beira d'água ficaria cortado pelas ondas, desenhadas por cima do mapa)
-    dun.baked = things.filter((t) => !live.has(t) && !shore.has(((t.y - 8) >> 4) * W + (t.x >> 4)));
+    dun.baked = things.filter((t) => !live.has(t));
     // por linha do mapa, para achar depressa o que está na tela
     dun.sceneRows = [];
     for (const t of dun.scenery) (dun.sceneRows[(t.y / 16) | 0] = dun.sceneRows[(t.y / 16) | 0] || []).push(t);
@@ -257,16 +277,17 @@ DG.Tiles = {
     ctx.restore();
   },
 
-  /** Refaz o plano e redesenha a parte do mapa em volta das células que mudaram (e das árvores que mudaram de camada). */
+  /** Refaz o plano e redesenha a parte do mapa em volta das células que mudaram (e das árvores que mudaram de camada, com suas sombras). */
   repaint(dun, cells) {
-    const { W } = dun, key = (t) => t.x + ',' + t.y + ',' + t.spr;
-    const before = new Map(dun.baked.map((t) => [key(t), t]));
+    const { W } = dun, key = (t, live) => t.x + ',' + t.y + ',' + t.spr + ',' + live;
+    const all = () => new Map([...dun.baked.map((t) => [key(t, 0), t]), ...dun.scenery.map((t) => [key(t, 1), t])]);
+    const before = all();
     this.plan(dun);
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
     const grow = (a, b, c, d) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); };
-    for (const i of cells) grow((i % W) - 4, ((i / W) | 0) - 4, (i % W) + 4, ((i / W) | 0) + 4);
-    const tree = (t) => { const [, , , w, h] = DG.SPR[t.spr]; grow(Math.floor((t.x - w / 2) / 16), Math.floor((t.y - h) / 16), Math.floor((t.x + w / 2) / 16), Math.floor(t.y / 16)); };
-    for (const t of dun.baked) if (!before.delete(key(t))) tree(t);
+    for (const i of cells) grow((i % W) - 6, ((i / W) | 0) - 6, (i % W) + 6, ((i / W) | 0) + 6);
+    const tree = (t) => { const [, , , w, h] = DG.SPR[t.spr], m = Math.max(w / 2, 12) + 1; grow(Math.floor((t.x - m) / 16), Math.floor((t.y - h) / 16), Math.floor((t.x + m) / 16), Math.floor((t.y + 2) / 16)); };
+    for (const [k, t] of all()) if (!before.delete(k)) tree(t);
     for (const t of before.values()) tree(t);
     this.render(dun, x0, y0, x1, y1);
   },
@@ -297,7 +318,8 @@ DG.Tiles = {
     const isFloor = (x, y) => (P.floor(x, y) ? 1 : 0);
     const each = (fn) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) fn(x, y, y * W + x); };
 
-    // chão
+    // chão: 3 areia, 2 terra, 1 lajotas
+    const ground = (i) => (i < 0 || water[i] || zone[i] < 2 ? 0 : zone[i] === Z.beach || P.shore.has(i) || (zone[i] === Z.wood && dun.sky === 'day') || dun.biome === 'desert' ? 3 : zone[i] === Z.keep ? 1 : 2);
     each((x, y, i) => {
       if (water[i]) return;
       const z = zone[i], px = x * 16, py = y * 16;
@@ -307,13 +329,25 @@ DG.Tiles = {
         return;
       }
       const h = DG.hash2(x, y, seed + 41);
-      if (z === Z.beach || P.shore.has(i) || (z === Z.wood && dun.sky === 'day') || dun.biome === 'desert') ctx.drawImage(isle, 352 + (h > 0.8 ? 16 : 0), 384 + (h > 0.9 ? 16 : 0), 16, 16, px, py, 16, 16);
-      else if (z === Z.keep) {
+      const own = ground(i);
+      if (own === 3) ctx.drawImage(isle, 352 + (h > 0.8 ? 16 : 0), 384 + (h > 0.9 ? 16 : 0), 16, 16, px, py, 16, 16);
+      else if (own === 1) {
         ctx.drawImage(fort, h > 0.93 ? 128 : 112, h > 0.93 ? 95 : 79, 16, 16, px, py, 16, 16);
         ctx.fillStyle = 'rgba(44,32,58,0.42)'; // mais escuro que o alto das muralhas
         ctx.fillRect(px, py, 16, 16);
       }
       else ctx.drawImage(fort, h > 0.72 ? 254 : 240, h > 0.86 ? 206 : 192, 15, 15, px, py, 16, 16);
+      // onde dois chãos se encontram, um avança sobre o outro com a borda irregular
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const o = ground(P.at(x + dx, y + dy));
+        if (o <= own) continue;
+        const img = o === 3 ? isle : fort, sx = o === 3 ? 353 : 241, sy = o === 3 ? 385 : 193, line = dx ? x + (dx > 0) : y + (dy > 0);
+        for (let k = 0; k < 16; k += 2) {
+          const d = 1 + Math.floor(DG.hash2((dx ? y : x) * 8 + k / 2, line, seed + 59) * 4);
+          if (dx) ctx.drawImage(img, sx, sy, d, 2, dx < 0 ? px : px + 16 - d, py + k, d, 2);
+          else ctx.drawImage(img, sx, sy, 2, d, px + k, dy < 0 ? py : py + 16 - d, 2, d);
+        }
+      }
     });
 
     // grama, em quartos de tile
@@ -341,6 +375,7 @@ DG.Tiles = {
       const h = DG.hash2(x, y, seed + 47), z = zone[i], g = P.grass[i];
       const pick = (arr, top) => arr[Math.floor((h / top) * arr.length)];
       const X = x * 16 + 8, Y = y * 16 + 12;
+      if (z === Z.wood && !P.floor(x, y)) return; // no meio da mata só apareceriam pedaços
       const F = this.FLORA[dun.sky];
       if (F.sand) {
         if (g && (oasis(i) || dun.biome === 'snow') && h < 0.1) this.sprite(ctx, pick(F.grass, 0.1), X, Y);
@@ -361,11 +396,18 @@ DG.Tiles = {
       return { d, u, T, kind: d === 1 ? 'base' : d === 2 && T > 2 ? 'face' : (d === 2 && T === 2) || d === 3 ? 'lip' : u === 1 ? 'top' : 'mid' };
     };
     const surface = (k) => k === 'mid' || k === 'top';
+    // a sombra começa já debaixo da base, que é recortada
+    each((x, y, i) => {
+      if (!P.plateau[i] || !P.floor(x, y + 1)) return;
+      ctx.fillStyle = 'rgba(20,12,40,0.3)';
+      ctx.fillRect(x * 16, y * 16 + 8, 16, 8);
+    });
     each((x, y, i) => {
       if (!P.plateau[i]) return;
       const st = this.PLATEAU[zone[i] === Z.keep ? 'castle' : dun.sky === 'day' ? 'brown' : 'grey'];
       const img = this.sheet(st[0]), rows = st[3], r = rowOf(x, y);
-      const open = (dx) => { const j = P.at(x + dx, y); return !PL(x + dx, y) || (surface(r.kind) && j >= 0 && P.plateau[j] && !surface(rowOf(x + dx, y).kind) && rowOf(x + dx, y).d < 3); };
+      const side = (dx) => { const j = P.at(x + dx, y); return j >= 0 && P.plateau[j] ? rowOf(x + dx, y) : null; };
+      const open = (dx) => { const o = side(dx); return !PL(x + dx, y) || (st[0] === 'fort' && surface(r.kind) && !!o && !surface(o.kind) && o.d < 3); };
       const L = open(-1), R = open(1), vary = DG.hash2(x, y, seed + 57), mid = surface(r.kind) ? 1 + (vary > 0.5 ? 1 : 0) : 1 + (x & 1);
       const row = r.kind === 'top' ? 0 : r.kind === 'mid' ? 1 + (DG.hash2(x, y, seed + 51) > 0.5 ? 1 : 0) : r.kind === 'lip' ? 3 : r.kind === 'face' ? (rows > 6 ? 4 + (y & 1) : 4) : rows - 1;
       const cell = (sr, oy, oh) => {
@@ -378,20 +420,42 @@ DG.Tiles = {
         else ctx.drawImage(img, st[1] === 432 ? 460 : 530, 36, 1, 1, x * 16, y * 16, 16, 16);
       } else if (r.T === 1) { cell(3, 0, 9); cell(rows - 1, 9, 7); } else cell(row, 0, 16);
       if (r.u === 1 && r.kind === 'lip') cell(0, 0, 5);
+      // quina onde a parede encontra o alto do platô vizinho
+      if (!surface(r.kind) && (st[0] === 'isle' || r.kind === 'lip'))
+        for (const dx of [-1, 1]) {
+          const o = side(dx);
+          if (!o || !surface(o.kind)) continue;
+          ctx.fillStyle = 'rgba(12,8,24,0.6)';
+          ctx.fillRect(x * 16 + (dx < 0 ? 0 : 15), y * 16 + (r.kind === 'lip' ? 6 : 0), 1, r.kind === 'lip' ? 10 : r.kind === 'base' ? 13 : 16);
+        }
       const sc = dun.hidden[i] ? null : dun.secretCellIndex.get(i);
       if (sc && sc.kind === 'crack') this.crack(ctx, x * 16, y * 16);
-      else if (st[0] === 'fort' && r.kind === 'face' && !L && !R && DG.hash2(x, y, seed + 53) < 0.12) ctx.drawImage(fort, 128, 32, 16, 16, x * 16, y * 16, 16, 16);
+      else if (st[0] === 'fort' && r.kind === 'face' && !L && !R && DG.hash2(x, y, seed + 53) < 0.12) {
+        // seteira: só o vão e o peitoril, com a verga em cima
+        ctx.drawImage(fort, 132, 32, 8, 12, x * 16 + 4, y * 16 + 3, 8, 12);
+        ctx.fillStyle = '#464762';
+        ctx.fillRect(x * 16 + 4, y * 16 + 2, 8, 1);
+      }
       else if (st[0] === 'isle' && surface(r.kind) && !L && !R && DG.hash2(x, y, seed + 55) < 0.16) this.sprite(ctx, ['tuft1', 'tuft2', 'tuft3'][x % 3], x * 16 + 8, y * 16 + 12);
     });
 
-    // sombras ao pé de penhascos, muralhas e árvores
+    // sombras ao pé de penhascos e muralhas
     each((x, y, i) => {
       if (zone[i] < 2 || !P.floor(x, y)) return;
       const j = P.at(x, y - 1);
-      if (j < 0 || P.floor(x, y - 1) || water[j]) return;
-      const k = P.plateau[j] || zone[j] < 2 ? 0.3 : 0.16;
-      for (let s = 0; s < 4; s++) { ctx.fillStyle = `rgba(20,12,40,${k * (1 - s / 4)})`; ctx.fillRect(x * 16, y * 16 + s * 2, 16, 2); }
+      if (j < 0 || P.floor(x, y - 1) || water[j] || !(P.plateau[j] || zone[j] < 2)) return;
+      for (let s = 0; s < 4; s++) { ctx.fillStyle = `rgba(20,12,40,${0.3 * (1 - s / 4)})`; ctx.fillRect(x * 16, y * 16 + s * 2, 16, 2); }
     });
+
+    // e uma redonda embaixo de cada árvore, arbusto e pedra
+    ctx.fillStyle = 'rgba(20,12,40,0.2)';
+    for (const list of [dun.scenery, dun.baked])
+      for (const t of list) {
+        if (t.y < y0 * 16 - 4 || t.y > y1 * 16 + 20 || t.x < x0 * 16 - 24 || t.x > x1 * 16 + 40) continue;
+        if (P.shore.has(((t.y - 2) >> 4) * W + (t.x >> 4))) continue; // a areia das ondas cobriria quase toda a sombra
+        const half = DG.clamp(DG.SPR[t.spr][3] * 0.42, 5, 12);
+        for (let s = -2; s <= 2; s++) { const w = Math.round(half * Math.sqrt(1 - (s * s) / 6.5)); ctx.fillRect(t.x - w, t.y - 1 + s, w * 2, 1); }
+      }
 
     // lugares fechados
     each((x, y, i) => {
@@ -445,12 +509,10 @@ DG.Tiles = {
       for (let a = x0; a <= x1; a++) {
         const parts = S.get(b * W + a);
         if (!parts) continue;
-        parts.forEach((k, n) => {
-          const [c, r] = this.SHORE[k], sx = (c + f) * 16, sy = r * 16;
-          if (parts.length === 1) return ctx.drawImage(isle, sx, sy, 16, 16, a * 16, b * 16, 16, 16);
-          const tall = k[0] === 'W' || k[0] === 'E', ox = tall ? n * 8 : 0, oy = tall ? 0 : n * 8, ow = tall ? 8 : 16, oh = tall ? 16 : 8;
-          ctx.drawImage(isle, sx + ox, sy + oy, ow, oh, a * 16 + ox, b * 16 + oy, ow, oh);
-        });
+        for (const [k, px, py, w, h, ox, oy] of parts) {
+          const [c, r] = this.SHORE[k], q = ox || oy ? DG.clamp(f, 1, f > 6 ? 1 : 5) : f; // nas pontas estreitas a onda recua menos, para não partir a areia
+          ctx.drawImage(isle, (c + q) * 16 + px + ox, r * 16 + py + oy, w, h, a * 16 + px, b * 16 + py, w, h);
+        }
       }
   },
 

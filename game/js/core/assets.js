@@ -106,16 +106,16 @@ DG.SPR = {
   // árvores da fortaleza
   fOak: ['fort', 160, 48, 32, 47], fTree: ['fort', 193, 65, 30, 31], fSmall: ['fort', 224, 72, 16, 23], fPine: ['fort', 241, 48, 31, 48], fPineS: ['fort', 272, 66, 16, 30],
   // pedras
-  rock1: ['isle', 80, 48, 16, 15], rock2: ['isle', 98, 52, 13, 10], rock3: ['isle', 129, 50, 14, 11], rock4: ['isle', 144, 48, 16, 15], rock5: ['isle', 80, 64, 16, 13], rock6: ['isle', 144, 64, 16, 13],
+  rock1: ['isle', 80, 48, 16, 15], rock2: ['isle', 98, 52, 13, 10], rock3: ['isle', 129, 50, 14, 11], rock4: ['isle', 144, 48, 16, 16], rock5: ['isle', 80, 64, 16, 13], rock6: ['isle', 144, 64, 16, 13],
   peb1: ['isle', 116, 54, 8, 6], peb2: ['isle', 99, 70, 8, 7], peb3: ['isle', 116, 69, 10, 7], boulder: ['fort', 247, 22, 21, 18], fRock1: ['fort', 208, 19, 16, 12], fRock2: ['fort', 225, 19, 14, 12],
   // galhos, flores e tufos
-  log1: ['isle', 81, 198, 14, 7], log2: ['isle', 96, 199, 16, 7], log3: ['isle', 113, 197, 30, 9], stick: ['fort', 208, 5, 15, 7], stick2: ['fort', 257, 6, 15, 8],
+  log1: ['isle', 81, 198, 14, 7], log2: ['isle', 96, 199, 16, 7], log3: ['isle', 113, 196, 31, 9], stick: ['fort', 242, 8, 11, 6], stick2: ['fort', 257, 6, 15, 8],
   flower1: ['isle', 17, 68, 12, 11], flower2: ['isle', 35, 70, 9, 9], flower3: ['isle', 51, 69, 11, 10], berries: ['isle', 66, 69, 11, 10],
   fFlower1: ['fort', 212, 164, 9, 9], fFlower2: ['fort', 227, 164, 9, 7], fFlower3: ['fort', 257, 163, 13, 10],
   tuft1: ['isle', 129, 468, 8, 6], tuft2: ['isle', 146, 468, 12, 12], tuft3: ['isle', 163, 467, 10, 7], vine: ['isle', 144, 144, 16, 63],
   // acampamento e objetos
   tent: ['isle', 17, 144, 62, 48], bed1: ['isle', 83, 150, 26, 20], bed2: ['isle', 116, 151, 24, 16],
-  crate: ['fort', 256, 107, 16, 21], barrel: ['fort', 256, 139, 16, 21], sack: ['fort', 224, 112, 16, 16], candle: ['fort', 229, 135, 6, 9],
+  crate: ['fort', 256, 107, 16, 21], barrel: ['fort', 256, 139, 16, 21], sack: ['fort', 227, 112, 13, 16], candle: ['fort', 229, 135, 6, 9],
   fence1: ['fort', 160, 113, 21, 15], fence2: ['fort', 160, 129, 21, 15], fencePost: ['fort', 198, 113, 5, 15], fenceBroken: ['fort', 192, 129, 16, 15],
   window: ['fort', 96, 16, 16, 32], slit: ['fort', 128, 32, 16, 16],
   // mata verde do oásis (as mesmas da ilha, sem as cores do deserto)
