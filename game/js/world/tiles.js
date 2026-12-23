@@ -181,7 +181,7 @@ DG.Tiles = {
         }
         const up = floor(x, y - 1) || floor(x, y - 2); // na beira de baixo de uma clareira: só mata baixa, para não tapar o herói
         if (z === Z.beach || shore.has(i)) {
-          if (h < 0.5) put(pick(F.shoreRock || ['rock1', 'rock4', 'rock5', 'rock6', 'boulder', 'rock3'], h * 2), cx, by, { d: far[i], still: true });
+          if (h < 0.5) put(pick(F.shoreRock || ['rock1', 'rock4', 'rock5', 'rock6', 'boulder', 'rock3'], h * 2), cx, by, { d: far[i] });
           else put(pick(F.shore || ['bushS', 'sprout', 'pineSmall'], (h - 0.5) * 2), cx, by, { d: far[i] });
         } else if (z === Z.wood) {
           if (up) {
@@ -204,10 +204,10 @@ DG.Tiles = {
         if (!plateau[i] || zone[i] !== Z.cliff || depthOf(x, y) < 5 || !plateau[i - 1] || !plateau[i + 1] || !plateau[i - W]) continue;
         const h = H2(x, y, 21);
         if (h < 0.05) put(pick(F.peak || ['pine', 'pineSmall', 'fPineS', 'pineSlim'], h * 20), x * 16 + 8, y * 16 + 13, { d: far[i], high: true });
-        else if (h < 0.13) put(pick(F.peakLow || ['rock1', 'rock3', 'bushS', 'sprout2', 'rock6'], (h - 0.05) * 12.5), x * 16 + 8, y * 16 + 12, { d: far[i], high: true, still: true });
+        else if (h < 0.13) put(pick(F.peakLow || ['rock1', 'rock3', 'bushS', 'sprout2', 'rock6'], (h - 0.05) * 12.5), x * 16 + 8, y * 16 + 12, { d: far[i], high: true });
       }
     things.sort((a, b) => a.y - b.y || a.x - b.x);
-    // Só o que pode ficar na frente ou atrás de alguém é ordenado com os personagens a cada quadro (e balança); o resto
+    // Só o que pode ficar na frente ou atrás de alguém é ordenado com os personagens a cada quadro; o resto
     // é gravado no mapa. Quem fica na frente de uma árvore ordenada também precisa ser ordenado, para cobri-la.
     const live = new Set(), rows = [];
     for (const t of things) {
@@ -454,7 +454,7 @@ DG.Tiles = {
       }
   },
 
-  /** Árvore ou arbusto: a copa balança com o vento e fica transparente quando há um herói atrás. */
+  /** Árvore ou arbusto: fica transparente quando há um herói atrás. */
   drawScenery(ctx, t, game) {
     const [s, sx, sy, w, h] = DG.SPR[t.spr];
     let img = this.sheet(s);
@@ -463,19 +463,13 @@ DG.Tiles = {
     t.a += ((behind ? 0.45 : 1) - t.a) * 0.15;
     if (t.a < 0.98) ctx.globalAlpha = t.a;
     const left = t.x - (w >> 1), top = t.y - h;
-    const sway = t.still ? 0 : Math.round(Math.sin(game.time * 1.4 + t.x * 0.03 + t.y * 0.05) * 0.8);
-    const cut = Math.round(h * 0.55);
     if (t.flip) {
       ctx.save();
       ctx.translate(left + w, top);
       ctx.scale(-1, 1);
-      ctx.drawImage(img, sx, sy, w, cut, -sway, 0, w, cut);
-      ctx.drawImage(img, sx, sy + cut, w, h - cut, 0, cut, w, h - cut);
+      ctx.drawImage(img, sx, sy, w, h, 0, 0, w, h);
       ctx.restore();
-    } else {
-      ctx.drawImage(img, sx, sy, w, cut, left + sway, top, w, cut);
-      ctx.drawImage(img, sx, sy + cut, w, h - cut, left, top + cut, w, h - cut);
-    }
+    } else ctx.drawImage(img, sx, sy, w, h, left, top, w, h);
     ctx.globalAlpha = 1;
   },
 };
