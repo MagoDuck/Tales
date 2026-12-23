@@ -180,9 +180,6 @@ DG.Tiles = {
     const pick = (arr, h) => arr[Math.min(arr.length - 1, Math.floor(h * arr.length))];
     const big = F.big, low = F.low || ['bushM', 'bushL', 'bushM', 'fSmall'], tiny = F.tiny || ['bushS', 'sprout', 'bushS', 'pineSmall'];
     const secret = (i) => (dun.hidden[i] ? undefined : dun.secretCellIndex.get(i));
-    // ao pé dos fundos de uma construção a mata é baixa: copas altas cobririam a parede e o piso, como se faltasse um pedaço
-    const wallAbove = (x, y) => { for (let k = 1; k <= 4; k++) { const j = at(x, y - k); if (j >= 0 && zone[j] < 2) return k; } return 0; };
-    const fit = (k, ...lists) => { for (const l of lists) { const f = l.filter((s) => DG.SPR[s][4] <= k * 16 + 4); if (f.length) return f; } return [hide]; };
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = y * W + x, z = zone[i];
@@ -201,10 +198,7 @@ DG.Tiles = {
           if (h < 0.5) put(pick(F.shoreRock || ['rock1', 'rock4', 'rock5', 'rock6', 'boulder', 'rock3'], h * 2), X, Y, { d: far[i] });
           else put(pick(F.shore || ['bushS', 'sprout', 'pineSmall'], (h - 0.5) * 2), X, Y, { d: far[i] });
         } else if (z === Z.wood) {
-          const k = wallAbove(x, y);
-          if (k) {
-            if (k === 1 || (x + y) & 1) put(pick(k === 1 ? fit(1, tiny) : fit(k, big, low, tiny), h), cx, by, { d: far[i] });
-          } else if (up) {
+          if (up) {
             if ((x + y) & 1) put(pick(low, h), cx + (h - 0.5) * 4, by, { d: far[i] });
             else put(pick(tiny, h), cx, by + 1, { d: far[i] });
           } else if ((x + y) & 1) put(pick(big, h), cx + (H2(x, y, 13) - 0.5) * 6, by + (H2(x, y, 14) - 0.5) * 4, { d: far[i] });
@@ -337,7 +331,8 @@ DG.Tiles = {
         ctx.fillRect(px, py, 16, 16);
       }
       else ctx.drawImage(fort, h > 0.72 ? 254 : 240, h > 0.86 ? 206 : 192, 15, 15, px, py, 16, 16);
-      // onde dois chãos se encontram, um avança sobre o outro com a borda irregular
+      if (own === 1) return; // calçada tem a borda reta
+      // onde areia e terra se encontram, a areia avança com a borda irregular
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const o = ground(P.at(x + dx, y + dy));
         if (o <= own) continue;
@@ -430,12 +425,7 @@ DG.Tiles = {
         }
       const sc = dun.hidden[i] ? null : dun.secretCellIndex.get(i);
       if (sc && sc.kind === 'crack') this.crack(ctx, x * 16, y * 16);
-      else if (st[0] === 'fort' && r.kind === 'face' && !L && !R && DG.hash2(x, y, seed + 53) < 0.12) {
-        // seteira: só o vão e o peitoril, com a verga em cima
-        ctx.drawImage(fort, 132, 32, 8, 12, x * 16 + 4, y * 16 + 3, 8, 12);
-        ctx.fillStyle = '#464762';
-        ctx.fillRect(x * 16 + 4, y * 16 + 2, 8, 1);
-      }
+      else if (st[0] === 'fort' && r.kind === 'face' && !L && !R && DG.hash2(x, y, seed + 53) < 0.12) ctx.drawImage(fort, 128, 32, 16, 16, x * 16, y * 16, 16, 16);
       else if (st[0] === 'isle' && surface(r.kind) && !L && !R && DG.hash2(x, y, seed + 55) < 0.16) this.sprite(ctx, ['tuft1', 'tuft2', 'tuft3'][x % 3], x * 16 + 8, y * 16 + 12);
     });
 

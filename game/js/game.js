@@ -258,6 +258,8 @@ DG.Game = class {
     this.banner = null;
     this.interactTarget = null;
     this.autosaveT = DG.AUTOSAVE_EVERY;
+    const spot = DG.Populate.merchantSpot(this.dun, spawns.objects);
+    this.dun.trimShore([...spawns.objects, ...spawns.enemies, spawns.start, spot]);
     this.buildObjects(spawns.objects);
     for (const d of this.dun.doors) this.objects.push(new DG.Obj.Door(d, this));
     for (const e of spawns.enemies) this.enemies.push(new DG.Enemy(e.type, e.x, e.y, e.depth, e.elite));
@@ -272,7 +274,6 @@ DG.Game = class {
     this.enemies.forEach((e, i) => (e.sid = i));
     this.enemyCount = this.enemies.length;
     this.startPos = spawns.start;
-    const spot = DG.Populate.merchantSpot(this.dun, spawns.objects);
     this.dun.disguise();
     this.merchant = spot && new DG.Obj.Merchant(spot.x, spot.y); // sem sid: não faz parte do estado salvo dos objetos
     if (this.merchant) this.objects.push(this.merchant);
@@ -1093,6 +1094,7 @@ DG.Game = class {
     this.victoryT = null;
     this.bossDoorPending = false;
     this.shakeT = this.flashT = 0;
+    this.dun.trimShore([...spawns.objects, ...spawns.enemies]);
     this.buildObjects(spawns.objects.filter((o) => o.kind !== 'arrowTrap'));
     for (const d of this.dun.doors) this.objects.push(new DG.Obj.Door(d, this));
     for (const e of spawns.enemies) this.enemies.push(new DG.Enemy(e.type, e.x, e.y, e.depth, e.elite));

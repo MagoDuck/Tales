@@ -42,6 +42,44 @@ DG.Dungeon = class {
         if (water[i]) for (let k = 0; k < 9; k++) if (this.zone[i + (((k / 3) | 0) - 1) * W + (k % 3) - 1] < 2) { water[i] = 0; break; }
       }
   }
+  /**
+   * Tira das praias as pontinhas de 1 ou 2 tiles que só têm mar em volta: ficavam como espinhos no contorno da ilha.
+   * Só saem becos sem saída, então nenhum caminho se fecha. O que tem alguma coisa em cima (things) também fica.
+   */
+  trimShore(things) {
+    const { W, H, water, zone, grid } = this, beach = DG.ZONE.beach, taken = new Set();
+    for (const t of things) {
+      if (!t) continue;
+      const rx = t.kind === 'patch' || t.spr === 'tent' ? 32 : 8;
+      for (let y = t.y - 18; y <= t.y + (t.kind === 'patch' ? 24 : 0); y += 8) for (let x = t.x - rx; x <= t.x + rx; x += 8) taken.add((y >> 4) * W + (x >> 4));
+    }
+    const land = (i) => zone[i] === beach && !water[i] && grid[i] === 1 && !this.tunnel[i] && !this.secretCellIndex.has(i) && !taken.has(i);
+    for (let again = true; again; ) {
+      again = false;
+      for (let y = 2; y < H - 2; y++)
+        for (let x = 2; x < W - 2; x++) {
+          const i = y * W + x;
+          if (!land(i)) continue;
+          for (const [s, f] of [[1, W], [1, -W], [W, 1], [W, -1]]) {
+            // s: ao longo da ponta; f: para onde ela aponta
+            if (!water[i - s] || !water[i + f]) continue;
+            const cut = water[i + s] ? [i] : land(i + s) && water[i + s + f] && water[i + s * 2] ? [i, i + s] : null;
+            if (!cut) continue;
+            for (const j of cut) { water[j] = 1; grid[j] = 0; }
+            // um tronco comprido que ficou com a ponta na onda vai um pouco para dentro
+            for (const t of things) {
+              if (!t || !t.flat || !t.spr || DG.SPR[t.spr][3] <= 20) continue;
+              for (const j of cut) {
+                const mid = (j % W) * 16 + 8, reach = DG.SPR[t.spr][3] / 2 + 14; // meio tile e a espuma
+                if (((j / W) | 0) === Math.floor(t.y - 2) >> 4 && Math.abs(t.x - mid) < reach) t.x = Math.round(mid + (t.x < mid ? -reach : reach));
+              }
+            }
+            again = true;
+            break;
+          }
+        }
+    }
+  }
   /** Detém tiros e golpes? (tudo o que é sólido, menos a água) */
   stopsShot(px, py) {
     const x = Math.floor(px / 16), y = Math.floor(py / 16);
