@@ -8,7 +8,7 @@ DG.CLASSES = {
     desc: 'Espada e escudo. Muita vida e defesa.',
     base: { hp: 120, mp: 40, atk: 9, def: 5, crit: 5, speed: 62, mregen: 1.6 },
     grow: { hp: 15, mp: 4, atk: 2.2, def: 1.2 },
-    attack: { type: 'melee', cd: 0.4, dur: 0.32, range: 24, arc: 1.2, mult: 1.0 },
+    attack: { type: 'melee', cd: 0.4, dur: 0.32, range: 24, arc: 1.2, mult: 1.2 },
     skills: [
       { id: 'spin', name: 'Golpe Giratório', desc: 'Atinge todos os inimigos ao redor.', mana: 14, cd: 3, icon: DG.ICON.gear },
       { id: 'charge', name: 'Investida', desc: 'Avança atravessando inimigos.', mana: 18, cd: 5, icon: DG.ICON.right },
@@ -35,7 +35,7 @@ DG.CLASSES = {
     sprite: 'archer',
     desc: 'Virotes à distância. Rápido e preciso.',
     base: { hp: 85, mp: 55, atk: 8, def: 2, crit: 12, speed: 68, mregen: 2.2 },
-    grow: { hp: 10, mp: 5, atk: 2.0, def: 0.7 },
+    grow: { hp: 11, mp: 5, atk: 2.2, def: 0.8 },
     attack: { type: 'arrow', anim: 'Shot', cd: 0.42, dur: 0.3, speed: 240, mult: 1.0 },
     skills: [
       { id: 'volley', name: 'Rajada', desc: 'Dispara cinco virotes em leque.', mana: 14, cd: 2.5, icon: DG.ICON.up },

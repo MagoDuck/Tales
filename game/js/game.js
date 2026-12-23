@@ -6,6 +6,7 @@
 DG.SAVE_KEY = 'ecos_da_ilha_save_v1'; // chaves próprias: não se misturam com as do Ecos da Masmorra
 DG.COOP_SAVE_KEY = 'ecos_da_ilha_coop_v1'; // o cooperativo tem o seu próprio jogo salvo
 DG.COOP = { enemyHp: 1.4, bossHp: 1.7, reviveTime: 2.5, reviveRange: 22, reviveHp: 0.5 };
+DG.RESPAWN_POTIONS = 2;
 DG.AUTOSAVE_EVERY = 15; // segundos (os andares são enormes: fechar a página não pode custar o andar inteiro)
 
 /*
@@ -778,6 +779,7 @@ DG.Game = class {
       p.state = 'normal';
       p.hp = p.maxHp;
       p.mp = p.maxMp;
+      p.inv.belt.hp = Math.max(p.inv.belt.hp, DG.RESPAWN_POTIONS); // senão quem caiu por falta de poções cairia de novo
       p.invuln = 2.5;
       p.cure();
       p.queued = null;

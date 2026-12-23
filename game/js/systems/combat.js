@@ -4,7 +4,7 @@
 DG.DIFFICULTY = {
   easy: { name: 'Fácil', desc: 'Monstros mais fracos. Para conhecer a ilha.', dmg: 0.6, hp: 0.85, boss: 0.7, color: '#7dff7d' },
   normal: { name: 'Normal', desc: 'O desafio cresce a cada sala.', dmg: 1, hp: 1, boss: 1, color: '#ffe14a' },
-  hard: { name: 'Difícil', desc: 'Monstros mais fortes e resistentes. Para veteranos.', dmg: 1.4, hp: 1.25, boss: 1.35, color: '#ff7070' },
+  hard: { name: 'Difícil', desc: 'Monstros mais fortes e resistentes. Para veteranos.', dmg: 1.25, hp: 1.15, boss: 1.2, color: '#ff7070' },
 };
 DG.DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];
 
@@ -19,11 +19,11 @@ DG.Combat = {
   },
   /** Quanto o dano dos monstros e das armadilhas cresce com a profundidade (1 a 9). */
   threat(depth) {
-    return 1 + 0.8 * (depth - 1) + 0.08 * (depth - 1) * (depth - 1);
+    return 1 + 0.8 * (depth - 1) + 0.05 * (depth - 1) * (depth - 1);
   },
   /** Quanto a vida dos monstros comuns cresce com a profundidade. */
   toughness(depth) {
-    return 1 + 0.45 * (depth - 1) + 0.04 * (depth - 1) * (depth - 1);
+    return 1 + 0.48 * (depth - 1) + 0.04 * (depth - 1) * (depth - 1);
   },
   reduce(dmg, def) {
     return dmg * (60 / (60 + Math.max(0, def) * 3));

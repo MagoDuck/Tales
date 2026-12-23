@@ -1,7 +1,7 @@
 'use strict';
 /* Inventário: mochila (20 espaços), equipamentos (4 slots), cinto de consumíveis, ouro e chaves. */
 DG.BAG_SIZE = 20;
-DG.BELT_MAX = 9;
+DG.BELT_MAX = 6;
 
 DG.Inventory = class {
   constructor() {

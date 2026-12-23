@@ -119,8 +119,8 @@ DG.Screens = class {
         break;
       }
       case 'classSelect': {
-        if (I.isPressed('left')) { this.sel = (this.sel + 2) % 3; DG.Sfx.play('click'); }
-        if (I.isPressed('right')) { this.sel = (this.sel + 1) % 3; DG.Sfx.play('click'); }
+        if (I.isPressed('left')) { this.sel = (this.sel + DG.CLASS_ORDER.length - 1) % DG.CLASS_ORDER.length; DG.Sfx.play('click'); }
+        if (I.isPressed('right')) { this.sel = (this.sel + 1) % DG.CLASS_ORDER.length; DG.Sfx.play('click'); }
         if (I.isPressed('back')) return this.open('difficulty');
         const m = g.mouseUI();
         const cards = this.classCards();

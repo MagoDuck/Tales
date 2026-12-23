@@ -6,10 +6,10 @@
  */
 DG.RARITY = [
   { id: 0, name: 'Comum', color: '#c9ccd6', mult: 1.0, affixes: 0, panel: 1 },
-  { id: 1, name: 'Incomum', color: '#62d461', mult: 1.25, affixes: 1, panel: 5 },
-  { id: 2, name: 'Raro', color: '#3fbfff', mult: 1.55, affixes: 2, panel: 6 },
-  { id: 3, name: 'Épico', color: '#d56be6', mult: 1.9, affixes: 3, panel: 3 },
-  { id: 4, name: 'Lendário', color: '#ffa526', mult: 2.4, affixes: 3, panel: 4 },
+  { id: 1, name: 'Incomum', color: '#62d461', mult: 1.2, affixes: 1, panel: 5 },
+  { id: 2, name: 'Raro', color: '#3fbfff', mult: 1.4, affixes: 2, panel: 6 },
+  { id: 3, name: 'Épico', color: '#d56be6', mult: 1.65, affixes: 3, panel: 3 },
+  { id: 4, name: 'Lendário', color: '#ffa526', mult: 2.0, affixes: 3, panel: 4 },
 ];
 
 DG.ICON = {
@@ -67,7 +67,7 @@ DG.Items = {
   },
 
   rollRarity(floor, bonus = 0) {
-    const r = DG.rand.next() * 100 - bonus - floor * 1.6;
+    const r = DG.rand.next() * 100 - bonus - floor;
     if (r < 2) return 4;
     if (r < 9) return 3;
     if (r < 25) return 2;
@@ -78,13 +78,13 @@ DG.Items = {
   affixValue(stat, lvl, mult) {
     const R = DG.rand;
     switch (stat) {
-      case 'atk': return Math.round((1 + lvl * 0.9) * mult * R.range(0.6, 1));
-      case 'def': return Math.round((1 + lvl * 0.7) * mult * R.range(0.6, 1));
-      case 'hp': return Math.round((6 + lvl * 4) * mult * R.range(0.6, 1));
+      case 'atk': return Math.round((1 + lvl * 0.7) * mult * R.range(0.6, 1));
+      case 'def': return Math.round((1 + lvl * 0.5) * mult * R.range(0.6, 1));
+      case 'hp': return Math.round((6 + lvl * 2.8) * mult * R.range(0.6, 1));
       case 'mp': return Math.round((5 + lvl * 2.5) * mult * R.range(0.6, 1));
       case 'crit': return Math.round((3 + lvl * 0.4) * mult * R.range(0.6, 1));
       case 'speed': return Math.round((3 + lvl * 0.3) * mult * R.range(0.6, 1));
-      case 'lifesteal': return Math.max(1, Math.round((1.5 + lvl * 0.2) * mult * R.range(0.6, 1)));
+      case 'lifesteal': return Math.max(1, Math.round((1.2 + lvl * 0.1) * mult * R.range(0.6, 1)));
       case 'mregen': return +((0.4 + lvl * 0.12) * mult * R.range(0.6, 1)).toFixed(1);
       case 'block': return Math.round((4 + lvl * 0.6) * mult * R.range(0.6, 1));
     }
@@ -100,7 +100,7 @@ DG.Items = {
     const lvl = Math.max(1, floor + R.int(-1, 1));
     const stats = {};
     const base = (v) => Math.max(1, Math.round(v * rar.mult * R.range(0.85, 1.1)));
-    if (slot === 'weapon') stats.atk = base(3 + lvl * 2.2);
+    if (slot === 'weapon') stats.atk = base(3 + lvl * 1.9);
     if (slot === 'armor') { stats.def = base(2 + lvl * 1.4); stats.hp = base(4 + lvl * 3); }
     if (slot === 'shield') { stats.def = base(1 + lvl * 1.0); stats.block = Math.round(8 + rarity * 3 + lvl * 0.5); }
     if (slot === 'ring') {
@@ -172,12 +172,12 @@ DG.Items = {
       }
     };
     switch (source) {
-      case 'enemy': if (R.chance(0.55)) gold(1, 4); cons(0.12); equip(0.07); break;
-      case 'elite': gold(4, 10); cons(0.45); equip(0.45, 12); break;
-      case 'crate': if (R.chance(0.45)) gold(1, 3); cons(0.18); break;
-      case 'chest1': gold(4, 12); cons(0.7); equip(0.65, 5); break;
-      case 'chest2': gold(10, 22); cons(0.9); cons(0.5); equip(1, 20, 1); equip(0.35, 10); break;
-      case 'secret': gold(20, 35); cons(1); cons(1); equip(1, 45, 2); equip(1, 25, 1); break;
+      case 'enemy': if (R.chance(0.55)) gold(1, 4); cons(0.06); equip(0.045); break;
+      case 'elite': gold(4, 10); cons(0.25); equip(0.25, 10); break;
+      case 'crate': if (R.chance(0.45)) gold(1, 3); cons(0.08); break;
+      case 'chest1': gold(4, 12); cons(0.5); equip(0.5, 5); break;
+      case 'chest2': gold(10, 22); cons(0.8); cons(0.2); equip(1, 15, 1); equip(0.15, 10); break;
+      case 'secret': gold(20, 35); cons(1); cons(1); equip(1, 40, 2); equip(0.5, 20, 1); break;
       case 'boss':
         gold(60, 90); cons(1); cons(1); cons(1);
         out.push({ type: 'item', item: this.generate(floor, cls, { rarity: floor >= 6 ? 4 : R.chance(0.5) ? 4 : 3 }) });

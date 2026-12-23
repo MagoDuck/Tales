@@ -4,9 +4,9 @@
  * com fases de combate, ataques especiais telegrafados e invocações.
  */
 DG.BOSSES = {
-  1: { id: 'boar', base: 'boar', name: 'Presa-Rubra', title: 'O javali que derruba árvores', hp: 2600, dmg: 28, def: 3, speed: 58, xp: 260, radius: 11, tint: 'rgba(200,40,20,0.26)', phases: [0.5] },
-  2: { id: 'mask', base: 'masked', name: 'Zugra', title: 'A Máscara de Osso', hp: 6000, dmg: 78, def: 7, speed: 42, xp: 650, radius: 12, tint: 'rgba(130,60,255,0.24)', phases: [0.6, 0.3] },
-  3: { id: 'lord', base: 'twinblade', name: 'Sir Aldren', title: 'A Lâmina Dupla de Ferro', hp: 12000, dmg: 72, def: 10, speed: 46, xp: 1300, radius: 12, tint: null, phases: [0.6, 0.3] },
+  1: { id: 'boar', base: 'boar', name: 'Presa-Rubra', title: 'O javali que derruba árvores', hp: 3600, dmg: 26, def: 3, speed: 58, xp: 260, radius: 11, tint: 'rgba(200,40,20,0.26)', phases: [0.5] },
+  2: { id: 'mask', base: 'masked', name: 'Zugra', title: 'A Máscara de Osso', hp: 7400, dmg: 66, def: 7, speed: 42, xp: 650, radius: 12, tint: 'rgba(130,60,255,0.24)', phases: [0.6, 0.3] },
+  3: { id: 'lord', base: 'twinblade', name: 'Sir Aldren', title: 'A Lâmina Dupla de Ferro', hp: 15000, dmg: 66, def: 10, speed: 46, xp: 1300, radius: 12, tint: null, phases: [0.6, 0.3] },
 };
 
 DG.Boss = class extends DG.Enemy {
